@@ -14,10 +14,13 @@ export const PALETTE = {
   wallCream: 0xe8dcc0, wallStone: 0xd9c9a8, wood: 0x7c5642,
   roofTerracotta: 0xd97a54, roofOchre: 0xe8a864,
   glow: 0xffd98a, flameCore: 0xffd98a, flameMid: 0xf6a45c, ember: 0xc95a3a,
-  water: 0x8fb8b6, waterHi: 0xa9cfd8,
+  water: 0x8fb8b6, waterHi: 0xa9cfd8, waterDeep: 0x7ea9a9,
+  sand: 0xe6d5a7, sandHi: 0xefe0b0, sandLo: 0xcdb787,
+  grassLo: 0x6f8c55, roofShade: 0xb85f42, cobbleHi: 0xdccaa0,
+  blossom: 0xe8a0b8,
   fog: 0x3a2434, ink: 0x3a2a22,
   mushroom: 0x88d8c8,
 };
 
-export const WORLD = { w: 1600, h: 1200, zoom: 1.25 };
-export const PLAYER_SPEED = 220;
+export const WORLD = { w: 1600, h: 1200, zoom: 2.5 };
+export const PLAYER_SPEED = 180;

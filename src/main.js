@@ -5,6 +5,8 @@ import { AudioSystem } from "./systems/audio.js";
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
+  pixelArt: true,
+  roundPixels: true,
   parent: "game",
   width: window.innerWidth,
   height: window.innerHeight,
@@ -74,3 +76,5 @@ for (const [id, name, file] of [["volRain", "rain", "rain.mp3"], ["volFire", "fi
   el.value = audio.volumes[name] * 100;
   el.oninput = () => audio.setLoop(name, file, el.value / 100);
 }
+
+window.__game = game;

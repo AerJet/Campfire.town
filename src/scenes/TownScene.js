@@ -1,17 +1,37 @@
 import { PALETTE as P, WORLD, PLAYER_SPEED } from "../config.js";
 import { Multiplayer } from "../systems/multiplayer.js";
 
+const T = 16;
+const q = (v) => Math.round(v / 2) * 2;
+const hex = (n) => "#" + n.toString(16).padStart(6, "0");
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export class TownScene extends Phaser.Scene {
   constructor() { super("town"); }
 
   create() {
+    this.islandCX = WORLD.w / 2;
+    this.islandCY = WORLD.h / 2;
+    this.islandRX = (WORLD.w - 360) / 2;
+    this.islandRY = (WORLD.h - 360) / 2;
+
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
-    this.cameras.main.setBackgroundColor(P.skyMid);
+    this.cameras.main.setBackgroundColor(P.waterDeep);
     this.cameras.main.setZoom(WORLD.zoom);
     this.cameras.main.roundPixels = true;
 
-    this._duskSky();
+    this._buildTiles();
+    this._water();
     this._island();
+    this._foam();
     this._paths();
     this._fire();
     this._tower();
@@ -27,187 +47,356 @@ export class TownScene extends Phaser.Scene {
     this.input.on("pointerdown", (ptr) => {
       this.target = { x: ptr.worldX, y: ptr.worldY };
     });
-    this.clickMarker = this.add.circle(0, 0, 7, P.glow, 0.5).setVisible(false).setDepth(3);
+    this.clickMarker = this.add.circle(0, 0, 6, P.glow, 0.5).setVisible(false).setDepth(1300);
   }
 
-  _duskSky() {
-    const g = this.add.graphics().setDepth(-20);
-    for (let i = 0; i < 60; i++) {
-      const t = i / 59;
-      const c = Phaser.Display.Color.Interpolate.ColorWithColor(
-        Phaser.Display.Color.ValueToColor(P.skyTop),
-        Phaser.Display.Color.ValueToColor(P.skyHorizon), 59, i);
-      g.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b));
-      g.fillRect(-200, (WORLD.h / WORLD.zoom) * t - 400, WORLD.w + 400, (WORLD.h / WORLD.zoom) / 59 + 2);
-    }
+  _buildTiles() {
+    const mk = (key, draw) => {
+      if (this.textures.exists(key)) this.textures.remove(key);
+      const tex = this.textures.createCanvas(key, T, T);
+      const ctx = tex.getContext();
+      draw(ctx);
+      tex.refresh();
+    };
+    const speckle = (ctx, color, count, seed, w = 1, h = 1) => {
+      const rnd = mulberry32(seed);
+      ctx.fillStyle = hex(color);
+      for (let i = 0; i < count; i++) ctx.fillRect((rnd() * T) | 0, (rnd() * T) | 0, w, h);
+    };
+
+    mk("t_water", (ctx) => {
+      ctx.fillStyle = hex(P.water); ctx.fillRect(0, 0, T, T);
+      ctx.fillStyle = hex(P.waterHi);
+      ctx.fillRect(2, 4, 4, 1); ctx.fillRect(3, 5, 2, 1);
+      ctx.fillRect(10, 11, 4, 1); ctx.fillRect(11, 12, 2, 1);
+    });
+    mk("t_grass0", (ctx) => {
+      ctx.fillStyle = hex(P.grass); ctx.fillRect(0, 0, T, T);
+      speckle(ctx, P.grassHi, 9, 11);
+      speckle(ctx, P.grassLo, 6, 22);
+    });
+    mk("t_grass1", (ctx) => {
+      ctx.fillStyle = hex(P.grass); ctx.fillRect(0, 0, T, T);
+      ctx.fillStyle = hex(P.grassHi);
+      ctx.fillRect(4, 5, 6, 4); ctx.fillRect(5, 4, 4, 6); ctx.fillRect(6, 9, 3, 2);
+      speckle(ctx, P.grassLo, 4, 33);
+    });
+    mk("t_grass2", (ctx) => {
+      ctx.fillStyle = hex(P.grass); ctx.fillRect(0, 0, T, T);
+      ctx.fillStyle = hex(P.grassLo);
+      ctx.fillRect(6, 6, 6, 5); ctx.fillRect(7, 5, 4, 7);
+      speckle(ctx, P.grassHi, 5, 44);
+    });
+    mk("t_sand", (ctx) => {
+      ctx.fillStyle = hex(P.sand); ctx.fillRect(0, 0, T, T);
+      speckle(ctx, P.sandHi, 7, 55);
+      speckle(ctx, P.sandLo, 5, 66);
+    });
+    mk("t_path", (ctx) => {
+      ctx.fillStyle = hex(P.path); ctx.fillRect(0, 0, T, T);
+      speckle(ctx, P.sandHi, 6, 77);
+      speckle(ctx, P.pathShadow, 5, 88, 2, 1);
+    });
+    mk("t_cobble", (ctx) => {
+      ctx.fillStyle = hex(P.cobbleShadow); ctx.fillRect(0, 0, T, T);
+      for (const [sx, sy] of [[0, 0], [8, 0], [0, 8], [8, 8]]) {
+        ctx.fillStyle = hex(P.cobble); ctx.fillRect(sx + 1, sy + 1, 6, 6);
+        ctx.fillStyle = hex(P.cobbleHi); ctx.fillRect(sx + 1, sy + 1, 3, 2);
+      }
+    });
+    mk("t_flower", (ctx) => {
+      ctx.fillStyle = hex(P.glow);
+      ctx.fillRect(7, 5, 2, 2); ctx.fillRect(5, 7, 2, 2); ctx.fillRect(9, 7, 2, 2); ctx.fillRect(7, 9, 2, 2);
+      ctx.fillStyle = hex(P.ember); ctx.fillRect(7, 7, 2, 2);
+    });
+    mk("t_mush", (ctx) => {
+      ctx.fillStyle = hex(P.mushroom);
+      ctx.fillRect(5, 7, 6, 3); ctx.fillRect(6, 6, 4, 1);
+      ctx.fillStyle = hex(0xf5efe6); ctx.fillRect(7, 10, 2, 3);
+      ctx.fillStyle = hex(0xf5efe6); ctx.fillRect(6, 7, 1, 1);
+    });
+    mk("t_tuft", (ctx) => {
+      ctx.fillStyle = hex(P.grassHi);
+      ctx.fillRect(4, 9, 1, 4); ctx.fillRect(7, 7, 1, 6); ctx.fillRect(10, 10, 1, 3);
+    });
+  }
+
+  _water() {
+    this.waterTS = this.add.tileSprite(0, 0, WORLD.w, WORLD.h, "t_water").setOrigin(0).setDepth(0);
   }
 
   _island() {
-    const g = this.add.graphics().setDepth(0);
-    const cx = WORLD.w / 2, cy = WORLD.h / 2;
-    g.fillStyle(P.water, 1);
-    g.fillEllipse(cx, cy + 30, WORLD.w - 60, WORLD.h - 60);
-    g.fillStyle(P.waterHi, 0.5);
-    g.fillEllipse(cx - 120, cy - 60, 260, 90);
-    g.fillStyle(P.pathShadow, 1);
-    g.fillEllipse(cx, cy, WORLD.w - 260, WORLD.h - 280);
-    g.fillStyle(P.grass, 1);
-    g.fillEllipse(cx, cy, WORLD.w - 300, WORLD.h - 320);
-    g.fillStyle(P.grassHi, 0.7);
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * Math.PI * 2;
-      g.fillCircle(cx + Math.cos(a) * (300 + (i % 4) * 40), cy + Math.sin(a) * (200 + (i % 3) * 30), 14 + (i % 5) * 6);
+    const cx = this.islandCX, cy = this.islandCY;
+    const rx = this.islandRX, ry = this.islandRY;
+    const cols = Math.ceil(WORLD.w / T), rows = Math.ceil(WORLD.h / T);
+    const rnd = mulberry32(77);
+    this.bGrass = [
+      this.add.blitter(0, 0, "t_grass0").setDepth(1),
+      this.add.blitter(0, 0, "t_grass1").setDepth(1),
+      this.add.blitter(0, 0, "t_grass2").setDepth(1),
+    ];
+    this.bSand = this.add.blitter(0, 0, "t_sand").setDepth(1);
+    this.bTuft = this.add.blitter(0, 0, "t_tuft").setDepth(3);
+    this.bFlower = this.add.blitter(0, 0, "t_flower").setDepth(3);
+    this.bMush = this.add.blitter(0, 0, "t_mush").setDepth(3);
+
+    const blobs = [];
+    for (let i = 0; i < 26; i++) blobs.push({ x: rnd() * 1.6 - 0.8, y: rnd() * 1.6 - 0.8, r: 0.05 + rnd() * 0.09 });
+    for (let ty = 0; ty < rows; ty++) {
+      for (let tx = 0; tx < cols; tx++) {
+        const px = tx * T + T / 2, py = ty * T + T / 2;
+        const nx = (px - cx) / rx, ny = (py - cy) / ry;
+        const r = Math.hypot(nx, ny);
+        const ang = Math.atan2(ny, nx);
+        const inner = 0.97 + 0.03 * Math.sin(ang * 3 + 1.3) + 0.02 * Math.sin(ang * 7 + 0.5);
+        if (r >= inner + 0.09) continue;
+        if (r >= inner) { this.bSand.create(tx * T, ty * T); continue; }
+        let variant = 0;
+        for (const b of blobs) {
+          if (Math.hypot(nx - b.x, ny - b.y) < b.r) { variant = b.r > 0.09 ? 1 : 2; break; }
+        }
+        if (variant === 0 && rnd() < 0.05) variant = 1;
+        this.bGrass[variant].create(tx * T, ty * T);
+        const roll = rnd();
+        if (roll < 0.045) this.bTuft.create(tx * T + ((rnd() * 8) | 0), ty * T + ((rnd() * 8) | 0));
+        else if (roll < 0.06) this.bFlower.create(tx * T + ((rnd() * 8) | 0), ty * T + ((rnd() * 8) | 0));
+        else if (roll < 0.065) this.bMush.create(tx * T + ((rnd() * 8) | 0), ty * T + ((rnd() * 8) | 0));
+      }
+    }
+  }
+
+  _foam() {
+    const cx = this.islandCX, cy = this.islandCY;
+    const rx = this.islandRX, ry = this.islandRY;
+    for (let i = 0; i < 42; i++) {
+      const a = (i / 42) * Math.PI * 2;
+      const jit = 1.005 + 0.03 * Math.sin(a * 3 + 1.3) + 0.02 * Math.sin(a * 7 + 0.5);
+      const f = this.add.ellipse(
+        cx + Math.cos(a) * rx * jit,
+        cy + Math.sin(a) * ry * jit,
+        10 + (i % 3) * 4, 4, 0xf5efe6, 0.26
+      ).setDepth(1);
+      this.tweens.add({
+        targets: f, alpha: { from: 0.1, to: 0.32 }, scaleX: { from: 0.8, to: 1.15 },
+        duration: 1600 + (i % 5) * 230, yoyo: true, repeat: -1, delay: (i % 7) * 180,
+      });
     }
   }
 
   _paths() {
-    const g = this.add.graphics().setDepth(1);
-    const cx = WORLD.w / 2, cy = WORLD.h / 2;
-    const ribbon = (pts, w) => {
-      g.lineStyle(w, P.pathShadow, 1);
-      g.strokePoints(pts, false);
-      g.lineStyle(w - 8, P.path, 1);
-      g.strokePoints(pts, false);
+    const cx = this.islandCX, cy = this.islandCY;
+    const bPath = this.add.blitter(0, 0, "t_path").setDepth(2);
+    const bCobble = this.add.blitter(0, 0, "t_cobble").setDepth(2);
+    const used = new Set();
+    const stamp = (x, y, rad, blit) => {
+      const tx = Math.floor(x / T), ty = Math.floor(y / T);
+      const r2 = rad * rad;
+      for (let ox = -Math.ceil(rad); ox <= rad; ox++) {
+        for (let oy = -Math.ceil(rad); oy <= rad; oy++) {
+          if (ox * ox + oy * oy > r2) continue;
+          const k = (tx + ox) + "," + (ty + oy);
+          if (used.has(k)) continue;
+          used.add(k);
+          blit.create((tx + ox) * T, (ty + oy) * T);
+        }
+      }
     };
-    ribbon([new Phaser.Math.Vector2(cx, cy), new Phaser.Math.Vector2(cx - 180, cy - 40), new Phaser.Math.Vector2(cx - 330, cy - 140)], 46);
-    ribbon([new Phaser.Math.Vector2(cx, cy), new Phaser.Math.Vector2(cx + 170, cy - 30), new Phaser.Math.Vector2(cx + 320, cy - 160)], 46);
-    ribbon([new Phaser.Math.Vector2(cx, cy), new Phaser.Math.Vector2(cx + 60, cy + 140), new Phaser.Math.Vector2(cx + 40, cy + 260)], 42);
-    ribbon([new Phaser.Math.Vector2(cx - 100, cy), new Phaser.Math.Vector2(cx - 60, cy + 200), new Phaser.Math.Vector2(cx + 200, cy + 250)], 40);
+    const walk = (pts, rad, blit) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], c = pts[i + 1];
+        const d = Phaser.Math.Distance.Between(a.x, a.y, c.x, c.y);
+        const steps = Math.max(1, Math.ceil(d / (T / 2)));
+        for (let s = 0; s <= steps; s++) {
+          stamp(Phaser.Math.Linear(a.x, c.x, s / steps), Phaser.Math.Linear(a.y, c.y, s / steps), rad, blit);
+        }
+      }
+    };
+    for (let a = 0; a < 360; a += 4) {
+      const rad = (Math.PI / 180) * a;
+      stamp(cx + Math.cos(rad) * 62, cy + Math.sin(rad) * 44, 2.1, bCobble);
+    }
+    walk([{ x: cx, y: cy }, { x: cx - 180, y: cy - 40 }, { x: cx - 330, y: cy - 140 }], 1.5, bPath);
+    walk([{ x: cx, y: cy }, { x: cx + 170, y: cy - 30 }, { x: cx + 320, y: cy - 160 }], 1.5, bPath);
+    walk([{ x: cx, y: cy }, { x: cx + 60, y: cy + 140 }, { x: cx + 40, y: cy + 260 }], 1.4, bPath);
+    walk([{ x: cx - 100, y: cy }, { x: cx - 60, y: cy + 200 }, { x: cx + 200, y: cy + 250 }], 1.4, bPath);
   }
 
   _fire() {
-    const cx = WORLD.w / 2, cy = WORLD.h / 2;
-    const stones = this.add.graphics().setDepth(4);
+    const cx = this.islandCX, cy = this.islandCY;
+    const stones = this.add.graphics().setDepth(cy - 8);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       stones.fillStyle(P.cobbleShadow, 1);
-      stones.fillEllipse(cx + Math.cos(a) * 34, cy + Math.sin(a) * 20, 20, 14);
+      stones.fillEllipse(q(cx + Math.cos(a) * 34), q(cy + Math.sin(a) * 20), 20, 14);
       stones.fillStyle(P.cobble, 1);
-      stones.fillEllipse(cx + Math.cos(a) * 34 - 2, cy + Math.sin(a) * 20 - 2, 15, 10);
+      stones.fillEllipse(q(cx + Math.cos(a) * 34 - 2), q(cy + Math.sin(a) * 20 - 2), 15, 10);
     }
     for (const [dx, dy, rot] of [[-46, 16, -0.3], [46, 18, 0.25], [0, 30, 0]]) {
-      const log = this.add.rectangle(cx + dx, cy + dy, 52, 14, P.wood).setDepth(4).setRotation(rot);
-      log.setStrokeStyle(2, P.ink, 0.4);
+      const log = this.add.rectangle(q(cx + dx), q(cy + dy), 52, 14, P.wood).setDepth(cy + 4).setRotation(rot);
+      log.setStrokeStyle(2, P.ink, 0.35);
     }
-    this.glow = this.add.circle(cx, cy - 8, 90, P.glow, 0.16).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
-    this.flameOuter = this.add.ellipse(cx, cy - 6, 40, 56, P.ember).setDepth(5);
-    this.flameMid = this.add.ellipse(cx, cy - 2, 26, 40, P.flameMid).setDepth(5);
-    this.flameCore = this.add.ellipse(cx, cy + 2, 14, 24, P.flameCore).setDepth(5);
+    this.glow = this.add.circle(cx, cy - 8, 90, P.glow, 0.16).setDepth(cy - 4).setBlendMode(Phaser.BlendModes.ADD);
+    this.flameOuter = this.add.ellipse(cx, cy - 6, 40, 56, P.ember).setDepth(cy + 2);
+    this.flameMid = this.add.ellipse(cx, cy - 2, 26, 40, P.flameMid).setDepth(cy + 2);
+    this.flameCore = this.add.ellipse(cx, cy + 2, 14, 24, P.flameCore).setDepth(cy + 2);
+    this.lickL = this.add.ellipse(cx - 14, cy - 12, 12, 22, P.flameMid, 0.9).setDepth(cy + 2);
+    this.lickR = this.add.ellipse(cx + 15, cy - 10, 10, 18, P.flameMid, 0.9).setDepth(cy + 2);
     this.tweens.add({ targets: [this.flameOuter, this.flameMid, this.flameCore], scaleY: { from: 1, to: 1.14 }, scaleX: { from: 1, to: 0.94 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: this.lickL, scaleY: { from: 0.9, to: 1.25 }, alpha: { from: 0.9, to: 0.6 }, duration: 620, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.tweens.add({ targets: this.lickR, scaleY: { from: 1.2, to: 0.85 }, alpha: { from: 0.7, to: 0.95 }, duration: 740, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.tweens.add({ targets: this.glow, alpha: { from: 0.12, to: 0.22 }, duration: 1300, yoyo: true, repeat: -1 });
+    for (let i = 0; i < 3; i++) {
+      const spark = this.add.circle(cx + Phaser.Math.Between(-8, 8), cy - 20, 2, P.flameMid, 0.9).setDepth(cy + 8).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({
+        targets: spark, y: cy - 90 - i * 14, alpha: 0, x: "+=" + Phaser.Math.Between(-14, 14),
+        duration: 1500 + i * 350, repeat: -1, delay: i * 500,
+        onRepeat: () => { spark.y = cy - 20; spark.alpha = 0.9; spark.x = cx + Phaser.Math.Between(-8, 8); },
+      });
+    }
   }
 
   _tower() {
-    const cx = WORLD.w / 2 - 330, cy = WORLD.h / 2 - 140;
-    const g = this.add.container(cx, cy).setDepth(6);
-    const body = this.add.graphics();
-    body.fillStyle(P.wallStone, 1);
-    body.fillRoundedRect(-26, -150, 52, 150, 20);
-    body.fillStyle(P.ink, 0.12);
-    body.fillRoundedRect(8, -150, 18, 150, 12);
-    body.fillStyle(P.roofTerracotta, 1);
-    body.fillEllipse(0, -158, 72, 34);
-    for (const wy of [-40, -95]) {
-      body.fillStyle(P.glow, 1);
-      body.fillCircle(0, wy, 9);
+    const x = this.islandCX - 330, y = this.islandCY - 140;
+    const g = this.add.container(x, y).setDepth(y);
+    const b = this.add.graphics();
+    b.fillStyle(P.ink, 0.16); b.fillEllipse(0, 2, 66, 18);
+    b.fillStyle(P.ink, 0.3); b.fillRoundedRect(-29, -152, 58, 152, 20);
+    b.fillStyle(P.wallStone, 1); b.fillRoundedRect(-26, -150, 52, 150, 18);
+    b.fillStyle(P.wallStone, 1);
+    b.fillRect(-26, -110, 52, 2); b.fillRect(-26, -66, 52, 2);
+    b.fillStyle(P.ink, 0.12); b.fillRoundedRect(8, -150, 18, 150, 12);
+    b.fillStyle(P.roofShade, 1); b.fillEllipse(0, -158, 78, 38);
+    b.fillStyle(P.roofTerracotta, 1); b.fillEllipse(0, -161, 72, 34);
+    for (let i = -1; i <= 1; i++) {
+      b.fillStyle(P.roofShade, 1); b.fillCircle(i * 20, -146, 7);
+      b.fillStyle(P.roofTerracotta, 1); b.fillCircle(i * 20, -148, 6);
     }
-    g.add(body);
-    this.beacon = this.add.graphics().setDepth(6).setPosition(cx, cy - 150);
+    b.fillStyle(0xf5efe6, 1); b.fillCircle(0, -40, 14);
+    b.lineStyle(3, P.wood, 1); b.strokeCircle(0, -40, 14);
+    b.lineStyle(2, P.ink, 0.7);
+    b.lineBetween(0, -40, 0, -49); b.lineBetween(0, -40, 7, -38);
+    for (const wy of [-88, -124]) {
+      b.fillStyle(P.glow, 1); b.fillCircle(0, wy, 8);
+    }
+    g.add(b);
+    for (const wy of [-88, -124]) {
+      this.add.circle(x, y + wy, 18, P.glow, 0.16).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
+    }
+    this.beacon = this.add.graphics().setDepth(1300).setPosition(x, y - 152);
     this.beacon.fillStyle(P.glow, 0.35);
     this.beacon.fillTriangle(0, 0, 210, -26, 210, 26);
     this.beacon.setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: this.beacon, angle: 360, duration: 8000, repeat: -1 });
   }
 
-  _cottages() {
-    const specs = [
-      { x: WORLD.w / 2 - 330, y: WORLD.h / 2 - 40, roof: P.roofOchre, smoke: false },
-      { x: WORLD.w / 2 + 320, y: WORLD.h / 2 - 110, roof: P.roofTerracotta, smoke: true },
-      { x: WORLD.w / 2 + 40, y: WORLD.h / 2 + 270, roof: P.roofTerracotta, smoke: false },
-    ];
-    this.smokes = [];
-    for (const s of specs) {
-      const g = this.add.container(s.x, s.y).setDepth(6);
-      const b = this.add.graphics();
-      b.fillStyle(P.wallCream, 1);
-      b.fillRoundedRect(-46, -70, 92, 70, 16);
-      b.fillStyle(P.ink, 0.1);
-      b.fillRoundedRect(20, -70, 26, 70, 10);
-      b.fillStyle(s.roof, 1);
-      b.fillEllipse(0, -76, 118, 48);
-      b.fillStyle(P.glow, 1);
-      b.fillCircle(-14, -32, 11);
-      b.lineStyle(3, P.wood, 1);
-      b.strokeCircle(-14, -32, 11);
-      b.fillStyle(P.wood, 1);
-      b.fillRoundedRect(12, -40, 22, 40, 9);
-      g.add(b);
-      if (s.smoke) {
-        const sm = this.add.ellipse(s.x + 24, s.y - 108, 16, 10, 0xf5efe6, 0.22).setDepth(7);
-        this.tweens.add({ targets: sm, y: s.y - 190, alpha: 0, scaleX: 2.2, duration: 3400, repeat: -1, delay: Phaser.Math.Between(0, 1500), onRepeat: () => { sm.y = s.y - 108; sm.alpha = 0.22; sm.scaleX = 1; } });
-        this.smokes.push(sm);
-      }
+  _cottage(x, y, roof, smoke) {
+    const g = this.add.container(x, y).setDepth(y);
+    const b = this.add.graphics();
+    b.fillStyle(P.ink, 0.16); b.fillEllipse(0, 6, 110, 20);
+    b.fillStyle(P.ink, 0.3); b.fillRoundedRect(-50, -64, 100, 70, 14);
+    b.fillStyle(P.wallCream, 1); b.fillRoundedRect(-46, -62, 92, 66, 12);
+    b.fillStyle(P.wood, 0.22); b.fillRect(-2, -62, 3, 66);
+    b.fillStyle(P.roofShade, 1); b.fillEllipse(0, -66, 126, 52);
+    b.fillStyle(roof, 1); b.fillEllipse(0, -69, 120, 48);
+    for (let i = -2; i <= 2; i++) {
+      b.fillStyle(P.roofShade, 1); b.fillCircle(i * 22, -50, 8);
+      b.fillStyle(roof, 1); b.fillCircle(i * 22, -52, 7);
+    }
+    b.fillStyle(P.cobbleShadow, 1); b.fillRect(22, -104, 14, 28);
+    b.fillStyle(P.cobble, 1); b.fillRect(24, -102, 10, 24);
+    b.fillStyle(P.glow, 1); b.fillCircle(-16, -28, 11);
+    b.lineStyle(3, P.wood, 1); b.strokeCircle(-16, -28, 11);
+    b.lineStyle(2, P.wood, 1);
+    b.lineBetween(-16, -39, -16, -17); b.lineBetween(-27, -28, -5, -28);
+    b.fillStyle(P.grassLo, 1); b.fillRect(-26, -14, 20, 5);
+    b.fillStyle(P.blossom, 1); b.fillRect(-24, -16, 3, 3); b.fillRect(-16, -16, 3, 3); b.fillRect(-11, -16, 3, 3);
+    b.fillStyle(P.wood, 1);
+    b.fillRoundedRect(10, -34, 22, 38, { tl: 11, tr: 11, bl: 2, br: 2 });
+    b.fillStyle(P.glow, 1); b.fillCircle(27, -14, 2);
+    g.add(b);
+    this.add.circle(x - 16, y - 28, 20, P.glow, 0.16).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
+    if (smoke) {
+      const sm = this.add.ellipse(x + 29, y - 110, 16, 10, 0xf5efe6, 0.22).setDepth(y + 40);
+      this.tweens.add({
+        targets: sm, y: y - 190, alpha: 0, scaleX: 2.2, duration: 3400, repeat: -1,
+        delay: Phaser.Math.Between(0, 1500),
+        onRepeat: () => { sm.y = y - 110; sm.alpha = 0.22; sm.scaleX = 1; },
+      });
     }
   }
 
+  _cottages() {
+    const cx = this.islandCX, cy = this.islandCY;
+    this._cottage(cx - 330, cy - 40, P.roofOchre, false);
+    this._cottage(cx + 320, cy - 110, P.roofTerracotta, true);
+    this._cottage(cx + 40, cy + 270, P.roofTerracotta, false);
+    this._cottage(cx - 180, cy + 190, P.roofOchre, false);
+  }
+
   _lanterns() {
+    const cx = this.islandCX, cy = this.islandCY;
     const spots = [
-      [WORLD.w / 2 - 120, WORLD.h / 2 - 12], [WORLD.w / 2 + 110, WORLD.h / 2 - 8],
-      [WORLD.w / 2 + 50, WORLD.h / 2 + 130], [WORLD.w / 2 - 250, WORLD.h / 2 - 70],
-      [WORLD.w / 2 + 240, WORLD.h / 2 - 70],
+      [cx - 120, cy - 12], [cx + 110, cy - 8], [cx + 50, cy + 130],
+      [cx - 250, cy - 70], [cx + 240, cy - 70], [cx - 60, cy + 200],
     ];
     for (const [x, y] of spots) {
-      const g = this.add.graphics().setDepth(5);
-      g.fillStyle(P.ink, 0.18);
-      g.fillEllipse(x + 3, y + 4, 18, 7);
-      g.fillStyle(P.wood, 1);
-      g.fillRoundedRect(x - 3, y - 52, 6, 52, 3);
-      g.fillStyle(P.glow, 1);
-      g.fillCircle(x, y - 58, 9);
-      const pool = this.add.ellipse(x, y + 4, 70, 26, P.glow, 0.14).setDepth(1).setBlendMode(Phaser.BlendModes.ADD);
-      const orb = this.add.circle(x, y - 58, 18, P.glow, 0.14).setDepth(5).setBlendMode(Phaser.BlendModes.ADD);
+      const g = this.add.container(x, y).setDepth(y);
+      const b = this.add.graphics();
+      b.fillStyle(P.ink, 0.18); b.fillEllipse(3, 4, 18, 7);
+      b.fillStyle(P.wood, 1); b.fillRoundedRect(-3, -52, 6, 52, 3);
+      b.fillStyle(P.ink, 0.3); b.fillCircle(0, -58, 10);
+      b.fillStyle(P.glow, 1); b.fillCircle(0, -58, 8);
+      g.add(b);
+      this.add.ellipse(x, y + 4, 70, 26, P.glow, 0.14).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
+      const orb = this.add.circle(x, y - 58, 18, P.glow, 0.14).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
       this.tweens.add({ targets: orb, alpha: { from: 0.1, to: 0.2 }, duration: 1100 + Math.random() * 800, yoyo: true, repeat: -1 });
     }
   }
 
+  _tree(x, y, s, blossom) {
+    const g = this.add.container(x, y).setDepth(y);
+    const b = this.add.graphics();
+    b.fillStyle(P.ink, 0.15); b.fillEllipse(4 * s, 4 * s, 46 * s, 15 * s);
+    b.fillStyle(P.ink, 0.3); b.fillRoundedRect(q(-5 * s), q(-32 * s), q(9 * s), q(34 * s), 4);
+    b.fillStyle(P.wood, 1); b.fillRoundedRect(q(-4 * s), q(-31 * s), q(7 * s), q(32 * s), 3);
+    const leaf = blossom ? P.blossom : P.grass;
+    const leafHi = blossom ? 0xf2bcc9 : P.grassHi;
+    const leafLo = blossom ? 0xc9859a : P.grassLo;
+    for (const [ox, oy, r] of [[-14, -42, 21], [15, -44, 18], [0, -60, 23]]) {
+      b.fillStyle(P.ink, 0.3); b.fillCircle(q(ox * s), q(oy * s), q(r * s + 2));
+      b.fillStyle(leaf, 1); b.fillCircle(q(ox * s), q(oy * s), q(r * s));
+    }
+    b.fillStyle(leafLo, 0.55); b.fillEllipse(0, q(-36 * s), q(40 * s), q(12 * s));
+    b.fillStyle(leafHi, 0.9);
+    b.fillCircle(q(-7 * s), q(-62 * s), q(8 * s));
+    b.fillCircle(q(9 * s), q(-50 * s), q(6 * s));
+    if (blossom) {
+      b.fillStyle(0xf5efe6, 0.9);
+      b.fillCircle(q(-14 * s), q(-46 * s), q(2 * s));
+      b.fillCircle(q(11 * s), q(-58 * s), q(2 * s));
+    }
+    g.add(b);
+  }
+
   _nature() {
-    const trees = [
-      [WORLD.w / 2 - 480, WORLD.h / 2 + 120, 1], [WORLD.w / 2 + 470, WORLD.h / 2 + 60, 0.85],
-      [WORLD.w / 2 - 420, WORLD.h / 2 - 220, 0.9], [WORLD.w / 2 + 430, WORLD.h / 2 + 180, 1.1],
-      [WORLD.w / 2 - 160, WORLD.h / 2 + 240, 0.8],
-    ];
-    for (const [x, y, s] of trees) {
-      const g = this.add.graphics().setDepth(5);
-      g.fillStyle(P.ink, 0.14);
-      g.fillEllipse(x + 4 * s, y + 4 * s, 44 * s, 14 * s);
-      g.fillStyle(P.wood, 1);
-      g.fillRoundedRect(x - 4 * s, y - 30 * s, 8 * s, 32 * s, 3 * s);
-      g.fillStyle(P.grass, 1);
-      g.fillCircle(x - 14 * s, y - 40 * s, 20 * s);
-      g.fillCircle(x + 15 * s, y - 42 * s, 17 * s);
-      g.fillCircle(x, y - 58 * s, 22 * s);
-      g.fillStyle(P.grassHi, 0.85);
-      g.fillCircle(x - 6 * s, y - 60 * s, 13 * s);
-      g.fillCircle(x + 9 * s, y - 48 * s, 10 * s);
-    }
-    const mush = this.add.graphics().setDepth(4);
-    for (const [x, y] of [[WORLD.w / 2 - 300, WORLD.h / 2 - 190], [WORLD.w / 2 - 280, WORLD.h / 2 - 170], [WORLD.w / 2 - 320, WORLD.h / 2 - 165]]) {
-      mush.fillStyle(P.mushroom, 0.9);
-      mush.fillEllipse(x, y - 5, 12, 8);
-      mush.fillStyle(0xf5efe6, 0.8);
-      mush.fillRoundedRect(x - 1.5, y - 4, 3, 5, 1.5);
-    }
-    const mGlow = this.add.circle(WORLD.w / 2 - 300, WORLD.h / 2 - 178, 26, P.mushroom, 0.12).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
+    const cx = this.islandCX, cy = this.islandCY;
+    this._tree(cx - 480, cy + 120, 1, false);
+    this._tree(cx + 470, cy + 60, 0.85, false);
+    this._tree(cx - 420, cy - 220, 0.9, false);
+    this._tree(cx + 430, cy + 180, 1.1, false);
+    this._tree(cx - 160, cy + 240, 0.8, false);
+    this._tree(cx - 380, cy - 60, 1, true);
+    this._tree(cx + 300, cy + 180, 0.9, true);
   }
 
   _fireflies() {
     this.flies = [];
     for (let i = 0; i < 14; i++) {
       const f = this.add.circle(
-        WORLD.w / 2 + Phaser.Math.Between(-420, 420),
-        WORLD.h / 2 + Phaser.Math.Between(-260, 260),
+        this.islandCX + Phaser.Math.Between(-420, 420),
+        this.islandCY + Phaser.Math.Between(-260, 260),
         2.4, P.glow, 0.9
-      ).setDepth(8).setBlendMode(Phaser.BlendModes.ADD);
+      ).setDepth(1450).setBlendMode(Phaser.BlendModes.ADD);
       f.baseX = f.x; f.baseY = f.y;
       f.seed = Math.random() * 100;
       this.flies.push(f);
@@ -215,31 +404,35 @@ export class TownScene extends Phaser.Scene {
   }
 
   _player() {
-    const cx = WORLD.w / 2, cy = WORLD.h / 2 + 60;
-    this.player = this.add.container(cx, cy).setDepth(10);
+    const cx = this.islandCX, cy = this.islandCY + 60;
+    this.player = this.add.container(cx, cy);
     const body = this.add.graphics();
-    body.fillStyle(P.ink, 0.18);
-    body.fillEllipse(0, 4, 30, 11);
-    body.fillStyle(P.wallCream, 1);
-    body.fillRoundedRect(-13, -34, 26, 36, 12);
-    body.fillStyle(P.roofTerracotta, 1);
-    body.fillEllipse(0, -34, 30, 18);
+    body.fillStyle(P.ink, 0.18); body.fillEllipse(0, 4, 30, 11);
+    body.fillStyle(P.ink, 0.3); body.fillRoundedRect(-15, -36, 30, 38, 13);
+    body.fillStyle(P.wallCream, 1); body.fillRoundedRect(-13, -34, 26, 36, 11);
+    body.fillStyle(P.ember, 1); body.fillRoundedRect(-13, -12, 26, 5, 2);
+    body.fillStyle(P.ink, 0.3); body.fillEllipse(0, q(-34), q(32), q(20));
+    body.fillStyle(P.roofTerracotta, 1); body.fillEllipse(0, q(-36), q(30), q(18));
+    body.fillStyle(P.flameMid, 0.5); body.fillEllipse(q(-6), q(-40), q(10), q(5));
     body.fillStyle(P.ink, 1);
-    body.fillCircle(-5, -18, 2.4);
-    body.fillCircle(5, -18, 2.4);
-    body.fillStyle(P.ember, 0.9);
-    body.fillRoundedRect(-4, -10, 8, 3, 1.5);
+    body.fillCircle(-5, -20, 2.4); body.fillCircle(5, -20, 2.4);
+    body.fillStyle(0xf5efe6, 0.9);
+    body.fillRect(-6, -22, 1, 1); body.fillRect(4, -22, 1, 1);
+    body.fillStyle(P.ember, 0.85);
+    body.fillRoundedRect(-4, -12, 8, 3, 1.5);
+    body.fillStyle(P.ember, 0.35);
+    body.fillCircle(-9, -16, 2.2); body.fillCircle(9, -16, 2.2);
     this.player.add(body);
     this.playerBody = body;
+    this.player.setDepth(this.player.y);
     this.cameras.main.startFollow(this.player, true, 0.09, 0.09);
-    this.tweens.add({ targets: body, scaleY: { from: 1, to: 1.04 }, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
 
     this.mp = new Multiplayer(this);
   }
 
   _fog() {
-    const g = this.add.graphics().setDepth(19);
-    g.fillStyle(P.fog, 0.16);
+    const g = this.add.graphics().setDepth(1400);
+    g.fillStyle(P.fog, 0.14);
     g.fillEllipse(WORLD.w / 2, WORLD.h / 2 + 320, WORLD.w - 200, 220);
     g.fillEllipse(WORLD.w / 2 - 380, WORLD.h / 2 - 320, 420, 130);
     g.fillEllipse(WORLD.w / 2 + 420, WORLD.h / 2 - 280, 380, 120);
@@ -254,6 +447,10 @@ export class TownScene extends Phaser.Scene {
   }
 
   update(time, delta) {
+    if (this.waterTS) {
+      this.waterTS.tilePositionX += delta * 0.004;
+      this.waterTS.tilePositionY += delta * 0.0016;
+    }
     const p = this.player;
     let vx = 0, vy = 0;
     if (this.keys.A.isDown || this.keys.LEFT.isDown) vx -= 1;
@@ -270,10 +467,24 @@ export class TownScene extends Phaser.Scene {
     }
     if (vx || vy) {
       const len = Math.hypot(vx, vy);
-      p.x = Phaser.Math.Clamp(p.x + (vx / len) * PLAYER_SPEED * (delta / 1000), 220, WORLD.w - 220);
-      p.y = Phaser.Math.Clamp(p.y + (vy / len) * PLAYER_SPEED * (delta / 1000), 160, WORLD.h - 160);
+      const oldX = p.x, oldY = p.y;
+      p.x += (vx / len) * PLAYER_SPEED * (delta / 1000);
+      p.y += (vy / len) * PLAYER_SPEED * (delta / 1000);
+      const nx = (p.x - this.islandCX) / this.islandRX;
+      const ny = (p.y - this.islandCY) / this.islandRY;
+      if (Math.hypot(nx, ny) > 0.95 || p.x < 160 || p.y < 120 || p.x > WORLD.w - 160 || p.y > WORLD.h - 120) {
+        p.x = oldX; p.y = oldY;
+        this.target = null;
+      }
       this.clickMarker.setVisible(false);
+      this.playerBody.y = -2.4 * Math.abs(Math.sin(time * 0.02));
+      if (vx < 0) this.playerBody.scaleX = -1;
+      else if (vx > 0) this.playerBody.scaleX = 1;
+    } else {
+      this.playerBody.y = 0;
+      this.playerBody.scaleY = 1 + Math.sin(time * 0.003) * 0.03;
     }
+    this.player.setDepth(p.y);
     for (const f of this.flies) {
       f.x = f.baseX + Math.sin(time / 1400 + f.seed) * 26;
       f.y = f.baseY + Math.cos(time / 1900 + f.seed * 1.7) * 18;
