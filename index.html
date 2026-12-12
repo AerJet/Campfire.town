@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Campfire.town</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at 50% 78%, #3d2c20 0%, #241a14 46%, #17110d 100%);
+      color: #f5efe6; overflow: hidden;
+    }
+    .card { text-align: center; padding: 2rem; }
+    .glow {
+      width: 120px; height: 120px; margin: 0 auto 1.6rem; border-radius: 50%;
+      background: radial-gradient(circle at 50% 62%, #ffd98a 0%, #f6a45c 34%, #c95a3a 62%, transparent 74%);
+      filter: blur(1px);
+      animation: breathe 3.2s ease-in-out infinite;
+    }
+    @keyframes breathe { 0%, 100% { transform: scale(1); opacity: .92; } 50% { transform: scale(1.06); opacity: 1; } }
+    h1 { font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 800; letter-spacing: -.02em; }
+    p { margin-top: .8rem; color: #cbbfa8; font-size: 1rem; }
+    .badge {
+      display: inline-block; margin-top: 1.8rem; padding: .5rem 1.1rem;
+      border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
+      background: rgba(28,26,23,.72); backdrop-filter: blur(6px);
+      font-size: .85rem; color: #e8ddc8;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="glow"></div>
+    <h1>Campfire.town</h1>
+    <p>A cozy lo-fi focus town is being built here.</p>
+    <span class="badge">🔥 the fire is lit — come back soon</span>
+  </main>
+</body>
+</html>
