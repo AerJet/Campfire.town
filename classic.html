@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Campfire.town</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game"></div>
+
+  <div id="hud">
+    <div class="pill timer-pill">
+      <div class="timer" id="timer">25:00</div>
+      <div class="sub" id="timerSub">READY · 25m · 🔥 0</div>
+      <div class="presets">
+        <button id="p15">15</button>
+        <button id="p25" class="on">25</button>
+        <button id="p50">50</button>
+      </div>
+      <div class="row">
+        <button id="startBtn" class="primary">Start</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+    </div>
+
+    <div class="pill coins-pill">🪙 <span id="coins">0</span></div>
+
+    <button class="pill icon-pill" id="taskPanelBtn" title="Tasks (T)">📋</button>
+
+    <div class="pill task-panel" id="taskPanel">
+      <h3>Tasks</h3>
+      <div id="taskList"></div>
+      <input id="taskAdd" type="text" placeholder="add a task, press Enter…" />
+    </div>
+
+    <div class="pill audio-pill">
+      <button id="playBtn" class="primary">▶</button>
+      <div class="audio-info">
+        <div class="track">campfire radio</div>
+        <div class="hint" id="audioHint">press play to tune in</div>
+      </div>
+      <div class="sliders">
+        <label>🌧 <input type="range" id="volRain" min="0" max="100" /></label>
+        <label>🔥 <input type="range" id="volFire" min="0" max="100" /></label>
+      </div>
+    </div>
+  </div>
+  <script src="vendor/phaser.min.js"></script>
+  <div id="bootError" style="display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#c95a3a;color:#fff;font:600 13px 'Plus Jakarta Sans',sans-serif;padding:8px 14px;border-radius:10px;z-index:99"></div>
+  <script>
+    window.addEventListener("error", (e) => {
+      const el = document.getElementById("bootError");
+      el.style.display = "block";
+      el.textContent = "boot error: " + (e.message || e.target?.src || "unknown");
+    });
+  </script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
