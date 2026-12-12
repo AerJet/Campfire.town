@@ -22,6 +22,9 @@ export class CafeScene extends Phaser.Scene {
     this.cameras.main.setZoom(2);
     this.cameras.main.centerOn(IW / 2, IH / 2);
     this.cameras.main.roundPixels = true;
+    this.scale.on("resize", () => {
+      this.cameras.main.centerOn(IW / 2, IH / 2);
+    });
 
     this._buildTiles();
     this._floor();

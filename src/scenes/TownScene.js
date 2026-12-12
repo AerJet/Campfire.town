@@ -17,7 +17,7 @@ function mulberry32(a) {
 export class TownScene extends Phaser.Scene {
   constructor() { super("town"); }
 
-  init(data) { this.spawnAt = data || null; }
+  init(data) { this.spawnAt = data && data.x != null ? data : null; }
 
   create() {
     this.islandCX = WORLD.w / 2;
@@ -361,81 +361,105 @@ export class TownScene extends Phaser.Scene {
 
   _cafe() {
     const x = CAFE.x, y = CAFE.y;
-    const W = 200, H = 96;
+    const W = 170, H = 84;
     const g = this.add.container(x, y).setDepth(y);
     const b = this.add.graphics();
-    b.fillStyle(P.ink, 0.16); b.fillEllipse(0, 10, W + 40, 30);
-    b.fillStyle(P.ink, 0.3); b.fillRoundedRect(-W / 2 - 2, -H - 12, W + 4, H + 20, 8);
-    b.fillStyle(P.wallCream, 1); b.fillRoundedRect(-W / 2, -H - 10, W, H + 18, 6);
-    b.fillStyle(P.wallStone, 1); b.fillRect(-W / 2, -22, W, 30);
-    b.lineStyle(2, P.wood, 0.4); b.lineBetween(-W / 2, -22, W / 2, -22);
-    for (const px of [-W / 2 + 4, W / 2 - 8]) {
-      b.fillStyle(P.wood, 1); b.fillRect(px, -H - 6, 6, H + 16);
-      b.fillStyle(P.ink, 0.15); b.fillRect(px + 4, -H - 6, 2, H + 16);
+    b.fillStyle(P.ink, 0.16); b.fillEllipse(0, 8, W + 40, 26);
+    b.fillStyle(P.ink, 0.3); b.fillRoundedRect(-W / 2 - 2, -H - 2, W + 4, H + 10, 8);
+    b.fillStyle(P.wallCream, 1); b.fillRoundedRect(-W / 2, -H, W, H + 8, 6);
+    b.fillStyle(P.wallStone, 0.5);
+    for (const [bx, by] of [[-70, -58], [-28, -22], [24, -52], [62, -28], [-52, -4], [44, -2]]) {
+      b.fillCircle(bx, by, 6); b.fillCircle(bx + 9, by + 4, 4);
     }
-    b.fillStyle(P.roofShade, 1); b.fillRect(-W / 2 - 8, -H - 14, W + 16, 16);
-    b.fillStyle(P.roofTerracotta, 1); b.fillRect(-W / 2 - 8, -H - 14, W + 16, 6);
     b.fillStyle(P.wood, 1);
-    b.fillRoundedRect(-36, -H - 40, 72, 26, 5);
-    b.fillRect(-30, -H - 14, 5, 12); b.fillRect(25, -H - 14, 5, 12);
-    b.lineStyle(2, P.ink, 0.45); b.strokeRoundedRect(-36, -H - 40, 72, 26, 5);
-    b.fillStyle(P.flameMid, 1); b.fillEllipse(-24, -H - 27, 9, 13);
-    b.fillStyle(P.glow, 1); b.fillEllipse(-24, -H - 24, 4, 6);
-    for (const wx of [-92, 30]) {
-      b.fillStyle(P.glow, 1); b.fillRoundedRect(wx, -H + 22, 24, 22, 4);
-      b.lineStyle(3, P.wood, 1); b.strokeRoundedRect(wx, -H + 22, 24, 22, 4);
-      b.lineStyle(2, P.wood, 1);
-      b.lineBetween(wx + 12, -H + 22, wx + 12, -H + 44);
-      b.lineBetween(wx, -H + 33, wx + 24, -H + 33);
+    b.fillRect(-W / 2, -H, 7, H + 8); b.fillRect(W / 2 - 7, -H, 7, H + 8);
+    b.fillRect(-W / 2, -H, W, 5); b.fillRect(-W / 2, -16, W, 5);
+    b.lineStyle(6, P.wood, 1);
+    b.lineBetween(-72, -H + 2, -36, -18); b.lineBetween(72, -H + 2, 36, -18);
+    b.fillStyle(P.roofShade, 1);
+    b.fillTriangle(-W / 2 - 18, -H + 6, 0, -H - 84, W / 2 + 18, -H + 6);
+    for (const [ry, span] of [[-H + 4, 0.8], [-H + 26, 0.6], [-H + 48, 0.4]]) {
+      const half = (W / 2 + 18) * span;
+      for (let i = -4; i <= 4; i++) {
+        const tx = i * (half / 4.5);
+        if (Math.abs(tx) > half) continue;
+        b.fillStyle(P.roofTerracotta, 1); b.fillCircle(tx, ry - 5, 9);
+        b.fillStyle(P.roofShade, 1); b.fillCircle(tx, ry - 3, 7);
+      }
     }
-    b.fillStyle(P.glow, 1); b.fillRoundedRect(-78, -26, 42, 26, 4);
-    b.lineStyle(3, P.wood, 1); b.strokeRoundedRect(-78, -26, 42, 26, 4);
-    b.lineStyle(2, P.wood, 1); b.lineBetween(-57, -26, -57, 0);
-    b.fillStyle(P.wood, 1);
-    b.fillRoundedRect(-16, -36, 32, 44, { tl: 15, tr: 15, bl: 2, br: 2 });
-    b.fillStyle(P.glow, 0.85); b.fillRoundedRect(-9, -28, 18, 14, 4);
-    b.fillStyle(P.glow, 1); b.fillCircle(11, -12, 2);
-    for (let i = -3; i <= 3; i++) {
-      b.fillStyle(P.roofShade, 0.6); b.fillCircle(i * 26, -H + 8, 3);
+    b.fillStyle(P.roofTerracotta, 1); b.fillCircle(0, -H - 84, 7);
+    b.fillStyle(P.ink, 0.12); b.fillRect(-W / 2, -H, W, 8);
+    b.fillStyle(P.wallCream, 1); b.fillRoundedRect(26, -H - 50, 30, 26, 5);
+    b.fillStyle(P.roofShade, 1); b.fillTriangle(20, -H - 50, 41, -H - 66, 62, -H - 50);
+    b.fillStyle(P.glow, 1); b.fillRoundedRect(32, -H - 44, 18, 14, 3);
+    b.lineStyle(2, P.wood, 1); b.strokeRoundedRect(32, -H - 44, 18, 14, 3);
+    b.fillStyle(P.cobbleShadow, 1); b.fillRect(-66, -H - 62, 16, 42);
+    b.fillStyle(P.cobble, 1); b.fillRect(-64, -H - 60, 12, 38);
+    b.fillStyle(P.wood, 1); b.fillRoundedRect(-34, -82, 68, 18, 4);
+    b.lineStyle(2, P.ink, 0.45); b.strokeRoundedRect(-34, -82, 68, 18, 4);
+    b.fillStyle(P.flameMid, 1); b.fillEllipse(-23, -73, 8, 12);
+    b.fillStyle(P.glow, 1); b.fillEllipse(-23, -71, 4, 6);
+    b.fillStyle(P.wood, 1); b.fillRoundedRect(-28, -61, 56, 15, 3);
+    b.lineStyle(2, P.ink, 0.45); b.strokeRoundedRect(-28, -61, 56, 15, 3);
+    b.fillStyle(P.ink, 0.3); b.fillRoundedRect(-18, -40, 36, 48, { tl: 17, tr: 17, bl: 2, br: 2 });
+    b.fillStyle(P.wood, 1); b.fillRoundedRect(-16, -38, 32, 46, { tl: 15, tr: 15, bl: 2, br: 2 });
+    b.fillStyle(P.glow, 0.9); b.fillRoundedRect(-9, -30, 18, 16, 5);
+    b.lineStyle(2, P.wood, 1); b.strokeRoundedRect(-9, -30, 18, 16, 5);
+    b.fillStyle(P.glow, 1); b.fillCircle(12, -6, 2);
+    for (const lx of [-30, 30]) {
+      b.fillStyle(P.ink, 0.3); b.fillCircle(lx, -28, 7);
+      b.fillStyle(P.glow, 1); b.fillCircle(lx, -28, 5);
+    }
+    for (const wx of [-92, 62]) {
+      b.fillStyle(P.glow, 1); b.fillRoundedRect(wx, -64, 34, 26, 5);
+      b.lineStyle(3, P.wood, 1); b.strokeRoundedRect(wx, -64, 34, 26, 5);
+      b.lineStyle(2, P.wood, 1); b.lineBetween(wx + 17, -64, wx + 17, -38);
+      b.fillStyle(P.wood, 1); b.fillRect(wx - 3, -38, 40, 8);
+      b.fillStyle(P.grassLo, 1); b.fillRect(wx - 3, -41, 40, 5);
+      b.fillStyle(P.blossom, 1);
+      b.fillRect(wx + 2, -44, 3, 3); b.fillRect(wx + 14, -44, 3, 3); b.fillRect(wx + 26, -44, 3, 3);
+    }
+    for (const hx of [-102, 90]) {
+      b.lineStyle(2, P.wood, 0.8); b.lineBetween(hx, -H + 8, hx, -H + 18);
+      b.fillStyle(P.cobbleShadow, 1); b.fillEllipse(hx, -H + 22, 14, 8);
+      b.fillStyle(P.grassLo, 1); b.fillCircle(hx - 4, -H + 24, 5); b.fillCircle(hx + 5, -H + 25, 4);
+      b.fillStyle(P.blossom, 1); b.fillCircle(hx, -H + 21, 3);
+    }
+    for (const [vx, top] of [[-W / 2 + 12, -H + 34], [W / 2 - 14, -H + 48]]) {
+      b.fillStyle(P.grassLo, 1);
+      for (let vy = -12; vy > top; vy -= 9) {
+        b.fillCircle(vx + (((vy % 3) + 3) % 3 - 1) * 3, vy, 4);
+      }
+      b.fillStyle(P.blossom, 0.9);
+      b.fillCircle(vx + 4, top + 14, 2.5); b.fillCircle(vx - 3, top + 32, 2.5);
     }
     g.add(b);
-    this.add.text(x, y - H - 27, "Ember", {
-      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "14px", fontStyle: "700", color: hex(P.glow),
+    this.add.text(x, y - 73, "Ember", {
+      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "13px", fontStyle: "700", color: hex(P.glow),
     }).setOrigin(0.5).setDepth(y + 1);
-    this.add.text(x - 34, y - 66, "COFFEE", {
-      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "17px", fontStyle: "800", color: hex(P.wood),
-    }).setOrigin(0.5).setDepth(y + 1);
-    this.add.text(x - 34, y - 48, "OPEN", {
+    this.add.text(x, y - 53, "C A F E", {
       fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "9px", fontStyle: "800", color: hex(P.glow),
-      backgroundColor: "#3a2a22cc", padding: { x: 5, y: 2 },
     }).setOrigin(0.5).setDepth(y + 1);
-    for (const wx of [-80, 42]) {
-      this.add.circle(x + wx + 12, y - H + 33, 17, P.glow, 0.15).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
+    for (const lx of [-30, 30]) {
+      this.add.circle(x + lx, y - 28, 16, P.glow, 0.16).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
     }
-    this.add.circle(x - 57, y - 13, 20, P.glow, 0.15).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
-    for (let i = -3; i <= 3; i++) {
-      this.add.circle(x + i * 26, y - H + 8, 2.2, P.glow, 0.9).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
+    for (const wx of [-75, 79]) {
+      this.add.circle(x + wx, y - 51, 18, P.glow, 0.13).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
     }
-    const mb = this.add.graphics().setDepth(y);
-    mb.fillStyle(P.ink, 0.18); mb.fillEllipse(x + 84, y + 2, 16, 6);
-    mb.fillStyle(P.wood, 1); mb.fillRect(x + 81, y - 40, 6, 42);
-    mb.fillStyle(P.ink, 0.5); mb.fillRoundedRect(x + 70, y - 62, 28, 24, 3);
-    mb.lineStyle(2, P.wood, 1); mb.strokeRoundedRect(x + 70, y - 62, 28, 24, 3);
-    mb.lineStyle(2, 0xf5efe6, 0.5);
-    mb.lineBetween(x + 76, y - 54, x + 92, y - 54);
-    mb.lineBetween(x + 76, y - 48, x + 88, y - 48);
-    mb.lineBetween(x + 76, y - 42, x + 90, y - 42);
-    mb.fillStyle(P.cobbleHi, 0.7); mb.fillEllipse(x, y + 14, 42, 10);
-    const lg = this.add.graphics().setDepth(y);
-    lg.fillStyle(P.wood, 1); lg.fillRect(x - 96, y - 26, 5, 28);
-    lg.fillStyle(P.ink, 0.3); lg.fillCircle(x - 94, y - 32, 8);
-    lg.fillStyle(P.glow, 1); lg.fillCircle(x - 94, y - 32, 6);
-    this.add.ellipse(x - 94, y + 4, 50, 18, P.glow, 0.13).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
-    this._cafeTable(x - 130, y + 40);
-    this._cafeTable(x + 120, y + 36);
+    this.add.circle(x, y - 22, 14, P.glow, 0.14).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
+    const sm = this.add.ellipse(x - 58, y - H - 66, 14, 9, 0xf5efe6, 0.22).setDepth(y + 60);
+    this.tweens.add({
+      targets: sm, y: y - H - 150, alpha: 0, scaleX: 2, duration: 3400, repeat: -1,
+      delay: Phaser.Math.Between(0, 1200),
+      onRepeat: () => { sm.y = y - H - 66; sm.alpha = 0.22; sm.scaleX = 1; },
+    });
+    const mat = this.add.graphics().setDepth(y);
+    mat.fillStyle(P.cobbleHi, 0.7); mat.fillEllipse(x, y + 14, 42, 10);
+    this._cafeTable(x - 128, y + 40);
+    this._cafeTable(x + 118, y + 36);
     this.cafeDoor = { x: x, y: y + 10 };
     this.cafeLockUntil = this.time.now + 800;
-    this.cafePrompt = this.add.text(x, y - H - 62, "press E to enter the caf\u00e9", {
+    this.cafePrompt = this.add.text(x, y - H - 110, "press E to enter the caf\u00e9", {
       fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "11px", color: "#f5efe6",
       backgroundColor: "#2a221dd9", padding: { x: 8, y: 4 },
     }).setOrigin(0.5).setDepth(1500).setVisible(false);
@@ -535,6 +559,14 @@ export class TownScene extends Phaser.Scene {
     this.playerBody = body;
     this.player.setDepth(this.player.y);
     this.cameras.main.startFollow(this.player, true, 0.09, 0.09);
+    this.cameras.main.centerOn(this.player.x, this.player.y);
+    this.scale.on("resize", () => {
+      this.cameras.main.centerOn(this.player.x, this.player.y);
+    });
+    this.input.on("wheel", (pointer, over, dx, dy) => {
+      const cam = this.cameras.main;
+      cam.setZoom(Phaser.Math.Clamp(cam.zoom - dy * 0.0012, 1.4, 3.2));
+    });
 
     this.mp = new Multiplayer(this);
   }
@@ -594,6 +626,10 @@ export class TownScene extends Phaser.Scene {
       this.playerBody.scaleY = 1 + Math.sin(time * 0.003) * 0.03;
     }
     this.player.setDepth(p.y);
+    const mid = this.cameras.main.midPoint;
+    if (Math.abs(p.x - mid.x) > 280 || Math.abs(p.y - mid.y) > 220) {
+      this.cameras.main.centerOn(p.x, p.y);
+    }
     if (this.cafeDoor) {
       const nearCafe = Phaser.Math.Distance.Between(p.x, p.y, this.cafeDoor.x, this.cafeDoor.y) < 40
         && this.time.now > this.cafeLockUntil;
