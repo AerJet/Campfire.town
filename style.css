@@ -1,0 +1,73 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; background: #2a1c2e; }
+body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #f5efe6; }
+#game { position: fixed; inset: 0; }
+#game canvas { display: block; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+.pill {
+  pointer-events: auto;
+  background: rgba(42, 34, 30, 0.78);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(20, 12, 10, 0.35);
+  padding: 12px 16px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.pill:hover { transform: translateY(-1px); box-shadow: 0 10px 32px rgba(20, 12, 10, 0.45); }
+
+.timer-pill { position: absolute; top: 16px; left: 16px; min-width: 210px; }
+.timer { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.sub { font-size: 11px; color: #cbbfa8; margin-top: 2px; letter-spacing: 0.06em; }
+.presets { display: flex; gap: 6px; margin-top: 10px; }
+.presets button, .row button, .icon-pill {
+  font: inherit; font-size: 12px; font-weight: 600;
+  color: #f5efe6; background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.presets button:hover, .row button:hover { background: rgba(255, 255, 255, 0.16); transform: scale(1.05); }
+.presets button.on { background: #c95a3a; border-color: transparent; }
+.row { display: flex; gap: 8px; margin-top: 10px; }
+.row .primary { flex: 1; background: #c95a3a; border: none; }
+.row .primary:hover { background: #d96a48; }
+
+.coins-pill { position: absolute; top: 16px; right: 16px; font-weight: 800; font-size: 15px; padding: 10px 14px; }
+.icon-pill { position: absolute; top: 64px; right: 16px; font-size: 16px; padding: 9px 13px; }
+
+.task-panel {
+  position: absolute; top: 118px; right: 16px; width: 250px;
+  opacity: 0; transform: translateY(-6px); pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.task-panel.open { opacity: 1; transform: none; pointer-events: auto; }
+.task-panel h3 { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #cbbfa8; margin-bottom: 8px; }
+#taskList { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow: auto; }
+.task { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 5px 6px; border-radius: 8px; }
+.task:hover { background: rgba(255, 255, 255, 0.06); }
+.task.done span { text-decoration: line-through; opacity: 0.5; }
+.task span { flex: 1; }
+.tick, .del { font: inherit; background: none; border: none; color: #cbbfa8; cursor: pointer; font-size: 14px; }
+.tick { width: 20px; height: 20px; border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; line-height: 1; }
+.task.done .tick { background: #c95a3a; border-color: transparent; color: #fff; }
+#taskAdd {
+  width: 100%; margin-top: 8px; font: inherit; font-size: 13px;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px; padding: 8px 10px; color: #f5efe6; outline: none;
+}
+#taskAdd:focus { border-color: rgba(246, 164, 92, 0.5); }
+
+.audio-pill { position: absolute; bottom: 16px; right: 16px; display: flex; gap: 10px; align-items: center; width: 260px; }
+.audio-pill .primary { font-size: 15px; padding: 8px 12px; background: #c95a3a; border: none; border-radius: 12px; }
+.audio-info { flex: 1; min-width: 0; }
+.track { font-size: 13px; font-weight: 700; }
+.hint { font-size: 10px; color: #cbbfa8; }
+.sliders { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
+.sliders input { width: 52px; accent-color: #f6a45c; height: 10px; }
+
+@media (max-width: 640px) {
+  .audio-pill { width: 200px; }
+  .sliders { display: none; }
+}

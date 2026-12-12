@@ -1,0 +1,23 @@
+export const CONFIG = {
+  supabase: {
+    url: "", // https://YOURPROJECT.supabase.co
+    anonKey: "", // public anon key
+  },
+  aiProxy: "", // https://your-worker.your-name.workers.dev/chat
+};
+
+export const PALETTE = {
+  skyTop: 0x2a1c2e, skyMid: 0x4a2c3a, skyHorizon: 0xc96a4a,
+  grass: 0x7a9a5e, grassHi: 0x88a86a,
+  path: 0xd9b98a, pathShadow: 0xb5a37c,
+  cobble: 0xcbb98e, cobbleShadow: 0xb5a37c,
+  wallCream: 0xe8dcc0, wallStone: 0xd9c9a8, wood: 0x7c5642,
+  roofTerracotta: 0xd97a54, roofOchre: 0xe8a864,
+  glow: 0xffd98a, flameCore: 0xffd98a, flameMid: 0xf6a45c, ember: 0xc95a3a,
+  water: 0x8fb8b6, waterHi: 0xa9cfd8,
+  fog: 0x3a2434, ink: 0x3a2a22,
+  mushroom: 0x88d8c8,
+};
+
+export const WORLD = { w: 1600, h: 1200, zoom: 1.25 };
+export const PLAYER_SPEED = 220;
