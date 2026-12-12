@@ -49,6 +49,15 @@
       </div>
     </div>
   </div>
+  <script src="vendor/phaser.min.js"></script>
+  <div id="bootError" style="display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#c95a3a;color:#fff;font:600 13px 'Plus Jakarta Sans',sans-serif;padding:8px 14px;border-radius:10px;z-index:99"></div>
+  <script>
+    window.addEventListener("error", (e) => {
+      const el = document.getElementById("bootError");
+      el.style.display = "block";
+      el.textContent = "boot error: " + (e.message || e.target?.src || "unknown");
+    });
+  </script>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

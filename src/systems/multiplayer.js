@@ -5,6 +5,7 @@ export class Multiplayer {
     this.scene = scene;
     this.enabled = Boolean(CONFIG.supabase.url && CONFIG.supabase.anonKey);
     this.remote = new Map();
+    this.id = crypto.randomUUID();
     if (!this.enabled) return;
     this._init();
   }

@@ -1,9 +1,7 @@
-import Phaser from "https://cdn.jsdelivr.net/npm/phaser@3.85.2/dist/phaser.esm.js";
 import { TownScene } from "./scenes/TownScene.js";
 import { Pomodoro } from "./systems/pomodoro.js";
 import { Tasks } from "./systems/tasks.js";
 import { AudioSystem } from "./systems/audio.js";
-import { askStudyBuddy } from "./ai/studyBuddy.js";
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -28,6 +26,7 @@ const pomodoro = new Pomodoro({
 });
 
 const tasks = new Tasks(renderTasks);
+renderTasks(tasks.list);
 function renderTasks(list) {
   const box = document.getElementById("taskList");
   box.innerHTML = "";

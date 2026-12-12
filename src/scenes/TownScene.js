@@ -1,5 +1,5 @@
-import Phaser from "https://cdn.jsdelivr.net/npm/phaser@3.85.2/dist/phaser.esm.js";
 import { PALETTE as P, WORLD, PLAYER_SPEED } from "../config.js";
+import { Multiplayer } from "../systems/multiplayer.js";
 
 export class TownScene extends Phaser.Scene {
   constructor() { super("town"); }
@@ -234,7 +234,7 @@ export class TownScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player, true, 0.09, 0.09);
     this.tweens.add({ targets: body, scaleY: { from: 1, to: 1.04 }, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
 
-    try { this.mp = new Multiplayer(this); } catch {}
+    this.mp = new Multiplayer(this);
   }
 
   _fog() {
