@@ -33,6 +33,7 @@ export class CafeScene extends Phaser.Scene {
 
     this.keys = this.input.keyboard.addKeys("W,A,S,D,UP,LEFT,DOWN,RIGHT");
     this.keyE = this.input.keyboard.addKey("E");
+    this.exitLockUntil = this.time.now + 800;
   }
 
   _buildTiles() {
@@ -263,10 +264,11 @@ export class CafeScene extends Phaser.Scene {
       this.playerBody.scaleY = 1 + Math.sin(time * 0.003) * 0.03;
     }
     p.setDepth(p.y);
-    const nearDoor = Phaser.Math.Distance.Between(p.x, p.y, 320, 350) < 34;
+    const nearDoor = Phaser.Math.Distance.Between(p.x, p.y, 320, 350) < 34
+      && this.time.now > this.exitLockUntil;
     this.exitPrompt.setVisible(nearDoor);
     if (nearDoor && Phaser.Input.Keyboard.JustDown(this.keyE)) {
-      this.scene.start("town", { x: CAFE.x, y: CAFE.y + 28 });
+      this.scene.start("town", { x: CAFE.x, y: CAFE.y + 62 });
     }
   }
 }
