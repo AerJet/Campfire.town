@@ -1,4 +1,5 @@
 import { TownScene } from "./scenes/TownScene.js";
+import { CafeScene } from "./scenes/CafeScene.js";
 import { Pomodoro } from "./systems/pomodoro.js";
 import { Tasks } from "./systems/tasks.js";
 import { AudioSystem } from "./systems/audio.js";
@@ -11,7 +12,7 @@ const game = new Phaser.Game({
   width: window.innerWidth,
   height: window.innerHeight,
   scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.NO_CENTER },
-  scene: [TownScene],
+  scene: [TownScene, CafeScene],
 });
 
 const pomodoro = new Pomodoro({

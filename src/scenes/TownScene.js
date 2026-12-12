@@ -1,4 +1,4 @@
-import { PALETTE as P, WORLD, PLAYER_SPEED } from "../config.js";
+import { PALETTE as P, WORLD, PLAYER_SPEED, CAFE } from "../config.js";
 import { Multiplayer } from "../systems/multiplayer.js";
 
 const T = 16;
@@ -16,6 +16,8 @@ function mulberry32(a) {
 
 export class TownScene extends Phaser.Scene {
   constructor() { super("town"); }
+
+  init(data) { this.spawnAt = data || null; }
 
   create() {
     this.islandCX = WORLD.w / 2;
@@ -36,6 +38,7 @@ export class TownScene extends Phaser.Scene {
     this._fire();
     this._tower();
     this._cottages();
+    this._cafe();
     this._lanterns();
     this._nature();
     this._fireflies();
@@ -44,6 +47,7 @@ export class TownScene extends Phaser.Scene {
     this._wireFocus();
 
     this.keys = this.input.keyboard.addKeys("W,A,S,D,UP,LEFT,DOWN,RIGHT");
+    this.keyE = this.input.keyboard.addKey("E");
     this.input.on("pointerdown", (ptr) => {
       this.target = { x: ptr.worldX, y: ptr.worldY };
     });
@@ -333,6 +337,107 @@ export class TownScene extends Phaser.Scene {
     this._cottage(cx - 180, cy + 190, P.roofOchre, false);
   }
 
+  _cafeTable(tx, ty) {
+    const g = this.add.container(tx, ty).setDepth(ty);
+    const b = this.add.graphics();
+    b.fillStyle(P.ink, 0.2); b.fillEllipse(0, 4, 56, 14);
+    b.fillStyle(0x6a4936, 1); b.fillRect(-3, -8, 6, 12);
+    b.fillStyle(P.wood, 1); b.fillEllipse(0, -10, 48, 18);
+    b.fillStyle(0x8f654e, 0.8); b.fillEllipse(-5, -13, 28, 8);
+    b.fillStyle(0xf5efe6, 1); b.fillRect(-3, -19, 7, 7);
+    b.fillStyle(P.ember, 1); b.fillRect(-3, -20, 7, 2);
+    for (const sx of [-30, 30]) {
+      b.fillStyle(P.ink, 0.2); b.fillEllipse(sx, 2, 18, 6);
+      b.fillStyle(P.cobbleShadow, 1); b.fillRoundedRect(sx - 7, -11, 14, 14, 4);
+      b.fillStyle(P.cobble, 1); b.fillRoundedRect(sx - 7, -11, 14, 7, 4);
+    }
+    g.add(b);
+    const steam = this.add.circle(tx, ty - 27, 2, 0xf5efe6, 0.45).setDepth(ty + 1);
+    this.tweens.add({
+      targets: steam, y: ty - 44, alpha: 0, duration: 1900, repeat: -1, delay: Phaser.Math.Between(0, 900),
+      onRepeat: () => { steam.y = ty - 27; steam.alpha = 0.45; },
+    });
+  }
+
+  _cafe() {
+    const x = CAFE.x, y = CAFE.y;
+    const g = this.add.container(x, y).setDepth(y);
+    const b = this.add.graphics();
+    b.fillStyle(P.ink, 0.16); b.fillEllipse(0, 8, 180, 26);
+    b.fillStyle(P.ink, 0.3); b.fillRoundedRect(-77, -80, 154, 88, 12);
+    b.fillStyle(P.wallCream, 1); b.fillRoundedRect(-75, -78, 150, 84, 10);
+    b.fillStyle(P.wallStone, 1); b.fillRect(-75, -26, 150, 30);
+    b.lineStyle(2, P.wood, 0.4); b.lineBetween(-75, -26, 75, -26);
+    b.fillStyle(P.roofShade, 1); b.fillEllipse(0, -76, 190, 56);
+    b.fillStyle(P.roofTerracotta, 1); b.fillEllipse(0, -79, 184, 50);
+    for (let i = -3; i <= 3; i++) {
+      b.fillStyle(P.roofShade, 1); b.fillCircle(i * 24, -56, 9);
+      b.fillStyle(P.roofTerracotta, 1); b.fillCircle(i * 24, -58, 8);
+    }
+    b.fillStyle(P.cobbleShadow, 1); b.fillRect(48, -112, 14, 30);
+    b.fillStyle(P.cobble, 1); b.fillRect(50, -110, 10, 26);
+    b.fillStyle(P.wood, 1); b.fillRoundedRect(-46, -122, 92, 26, 6);
+    b.lineStyle(2, P.ink, 0.45); b.strokeRoundedRect(-46, -122, 92, 26, 6);
+    b.fillStyle(P.flameMid, 1); b.fillEllipse(-33, -109, 10, 14);
+    b.fillStyle(P.glow, 1); b.fillEllipse(-33, -106, 5, 7);
+    for (let i = 0; i < 5; i++) {
+      b.fillStyle(i % 2 ? P.wallCream : P.roofTerracotta, 1);
+      b.fillRect(-25 + i * 10, -44, 10, 10);
+    }
+    for (let i = 0; i < 5; i++) {
+      b.fillStyle(P.roofShade, 0.5); b.fillCircle(-20 + i * 10, -33, 3);
+    }
+    b.fillStyle(P.wood, 1);
+    b.fillRoundedRect(-14, -34, 28, 40, { tl: 13, tr: 13, bl: 2, br: 2 });
+    b.fillStyle(P.glow, 0.85); b.fillRoundedRect(-8, -27, 16, 13, 3);
+    b.fillStyle(P.glow, 1); b.fillCircle(9, -12, 2);
+    for (const wx of [-50, 50]) {
+      b.fillStyle(P.glow, 1); b.fillRoundedRect(wx - 17, -56, 34, 24, 6);
+      b.lineStyle(3, P.wood, 1); b.strokeRoundedRect(wx - 17, -56, 34, 24, 6);
+      b.lineStyle(2, P.wood, 1); b.lineBetween(wx, -56, wx, -32);
+    }
+    b.lineStyle(2, P.wood, 1); b.lineBetween(30, -46, 30, -36);
+    b.fillStyle(P.ink, 0.5); b.fillRoundedRect(18, -36, 26, 12, 3);
+    g.add(b);
+    this.add.text(x, y - 109, "Ember", {
+      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "15px", fontStyle: "700", color: hex(P.glow),
+    }).setOrigin(0.5).setDepth(y + 1);
+    this.add.text(x, y - 66, "C O F F E E", {
+      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "10px", fontStyle: "700", color: hex(P.wood),
+    }).setOrigin(0.5).setDepth(y + 1);
+    this.add.text(x + 31, y - 30, "OPEN", {
+      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "7px", fontStyle: "800", color: hex(P.glow),
+    }).setOrigin(0.5).setDepth(y + 1);
+    for (const wx of [-50, 50]) {
+      this.add.circle(x + wx, y - 44, 24, P.glow, 0.15).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
+    }
+    for (let i = -3; i <= 3; i++) {
+      this.add.circle(x + i * 24, y - 46, 2.2, P.glow, 0.9).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
+    }
+    const mb = this.add.graphics().setDepth(y);
+    mb.fillStyle(P.ink, 0.18); mb.fillEllipse(x - 92, y + 2, 16, 6);
+    mb.fillStyle(P.wood, 1); mb.fillRect(x - 95, y - 40, 6, 42);
+    mb.fillStyle(P.ink, 0.5); mb.fillRoundedRect(x - 106, y - 62, 28, 24, 3);
+    mb.lineStyle(2, P.wood, 1); mb.strokeRoundedRect(x - 106, y - 62, 28, 24, 3);
+    mb.lineStyle(2, 0xf5efe6, 0.5);
+    mb.lineBetween(x - 100, y - 54, x - 84, y - 54);
+    mb.lineBetween(x - 100, y - 48, x - 88, y - 48);
+    mb.lineBetween(x - 100, y - 42, x - 86, y - 42);
+    mb.fillStyle(P.cobbleHi, 0.7); mb.fillEllipse(x, y + 14, 40, 10);
+    const lg = this.add.graphics().setDepth(y);
+    lg.fillStyle(P.wood, 1); lg.fillRect(x + 66, y - 26, 5, 28);
+    lg.fillStyle(P.ink, 0.3); lg.fillCircle(x + 68, y - 32, 8);
+    lg.fillStyle(P.glow, 1); lg.fillCircle(x + 68, y - 32, 6);
+    this.add.ellipse(x + 68, y + 4, 50, 18, P.glow, 0.13).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
+    this._cafeTable(x - 100, y + 36);
+    this._cafeTable(x + 112, y + 32);
+    this.cafeDoor = { x: x, y: y + 10 };
+    this.cafePrompt = this.add.text(x, y - 148, "press E to enter the café", {
+      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "11px", color: "#f5efe6",
+      backgroundColor: "#2a221dd9", padding: { x: 8, y: 4 },
+    }).setOrigin(0.5).setDepth(1500).setVisible(false);
+  }
+
   _lanterns() {
     const cx = this.islandCX, cy = this.islandCY;
     const spots = [
@@ -404,7 +509,8 @@ export class TownScene extends Phaser.Scene {
   }
 
   _player() {
-    const cx = this.islandCX, cy = this.islandCY + 60;
+    const cx = this.spawnAt ? this.spawnAt.x : this.islandCX;
+    const cy = this.spawnAt ? this.spawnAt.y : this.islandCY + 60;
     this.player = this.add.container(cx, cy);
     const body = this.add.graphics();
     body.fillStyle(P.ink, 0.18); body.fillEllipse(0, 4, 30, 11);
@@ -485,6 +591,14 @@ export class TownScene extends Phaser.Scene {
       this.playerBody.scaleY = 1 + Math.sin(time * 0.003) * 0.03;
     }
     this.player.setDepth(p.y);
+    if (this.cafeDoor) {
+      const nearCafe = Phaser.Math.Distance.Between(p.x, p.y, this.cafeDoor.x, this.cafeDoor.y) < 40;
+      this.cafePrompt.setVisible(nearCafe);
+      if (nearCafe && Phaser.Input.Keyboard.JustDown(this.keyE)) {
+        this.scene.start("cafe");
+        return;
+      }
+    }
     for (const f of this.flies) {
       f.x = f.baseX + Math.sin(time / 1400 + f.seed) * 26;
       f.y = f.baseY + Math.cos(time / 1900 + f.seed * 1.7) * 18;

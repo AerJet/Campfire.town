@@ -24,3 +24,4 @@ export const PALETTE = {
 
 export const WORLD = { w: 1600, h: 1200, zoom: 2.5 };
 export const PLAYER_SPEED = 180;
+export const CAFE = { x: 1000, y: 410 };
