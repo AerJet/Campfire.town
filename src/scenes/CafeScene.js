@@ -45,6 +45,7 @@ export class CafeScene extends Phaser.Scene {
 
     this.keys = this.input.keyboard.addKeys("W,A,S,D,UP,LEFT,DOWN,RIGHT");
     this.keyE = this.input.keyboard.addKey("E");
+    this.coinsEl = document.getElementById("coins");
     this.exitLockUntil = this.time.now + 800;
   }
 
@@ -137,8 +138,10 @@ export class CafeScene extends Phaser.Scene {
     const menu = this.add.graphics().setDepth(4);
     menu.fillStyle(P.ink, 0.5); menu.fillRoundedRect(470, 14, 120, 36, 5);
     menu.lineStyle(2, P.wood, 1); menu.strokeRoundedRect(470, 14, 120, 36, 5);
-    menu.lineStyle(2, 0xf5efe6, 0.55);
-    menu.lineBetween(482, 26, 566, 26); menu.lineBetween(482, 33, 552, 33); menu.lineBetween(482, 40, 572, 40);
+    this.add.text(480, 19, "TODAY'S MENU\nHouse latte · 1 coin", {
+      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "7px", color: "#f5e6c8",
+      lineSpacing: 3,
+    }).setDepth(5);
     const barista = this.add.container(540, 74).setDepth(84);
     const bb = this.add.graphics();
     bb.fillStyle(P.ink, 0.16); bb.fillEllipse(0, 2, 26, 9);
@@ -203,6 +206,18 @@ export class CafeScene extends Phaser.Scene {
     }
     this._table(150, 210, false);
     this._table(350, 240, true);
+    const guests = [
+      { x: 150, y: 198, frame: 10 },
+      { x: 350, y: 228, frame: 16 },
+    ];
+    for (const guest of guests) {
+      const customer = this.add.sprite(guest.x, guest.y, "player1", guest.frame)
+        .setOrigin(0.5, 1).setScale(1.7).setDepth(guest.y);
+      this.tweens.add({
+        targets: customer, y: guest.y - 2, duration: 1700,
+        yoyo: true, repeat: -1, ease: "Sine.easeInOut",
+      });
+    }
     const plant = this.add.container(586, 330).setDepth(330);
     const pb = this.add.graphics();
     pb.fillStyle(P.ink, 0.18); pb.fillEllipse(0, 2, 26, 8);
@@ -239,6 +254,36 @@ export class CafeScene extends Phaser.Scene {
       fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "11px", color: "#f5efe6",
       backgroundColor: "#2a221dd9", padding: { x: 8, y: 4 },
     }).setOrigin(0.5).setDepth(200).setVisible(false);
+    this.orderPrompt = this.add.text(470, 176, "E · house latte (1 coin)", {
+      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "10px", color: "#f5efe6",
+      backgroundColor: "#2a221dd9", padding: { x: 7, y: 4 },
+    }).setOrigin(0.5).setDepth(200).setVisible(false);
+    this.orderMessage = this.add.text(470, 204, "", {
+      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "10px", color: hex(P.ink),
+      backgroundColor: "#f5e6c8ee", padding: { x: 7, y: 4 },
+    }).setOrigin(0.5).setDepth(201).setVisible(false);
+  }
+
+  _orderCoffee() {
+    const coins = Number(this.coinsEl.textContent);
+    if (coins < 1) {
+      this.orderMessage.setText("Earn a coin by finishing a focus session.");
+    } else {
+      this.coinsEl.textContent = String(coins - 1);
+      this.orderMessage.setText("One warm latte, coming right up!");
+      const cup = this.add.container(this.player.x + 24, this.player.y - 38).setDepth(210);
+      const art = this.add.graphics();
+      art.fillStyle(P.wallCream, 1); art.fillRoundedRect(-6, -7, 12, 12, 2);
+      art.lineStyle(2, P.wallCream, 1); art.strokeCircle(7, -2, 3);
+      art.fillStyle(P.roofOchre, 1); art.fillRect(-4, -5, 8, 2);
+      cup.add(art);
+      this.tweens.add({
+        targets: cup, y: cup.y - 10, alpha: 0, duration: 1800,
+        onComplete: () => cup.destroy(),
+      });
+    }
+    this.orderMessage.setVisible(true);
+    this.time.delayedCall(2600, () => this.orderMessage?.setVisible(false));
   }
 
   _blocked(x, y) {
@@ -281,6 +326,11 @@ export class CafeScene extends Phaser.Scene {
       this.playerBody.setFrame(this.lastDir === "up" ? 13 : this.lastDir === "side" ? 16 : 10);
     }
     p.setDepth(p.y);
+    const nearCounter = Phaser.Math.Distance.Between(p.x, p.y, 470, 176) < 70;
+    this.orderPrompt.setVisible(nearCounter);
+    if (nearCounter && Phaser.Input.Keyboard.JustDown(this.keyE)) {
+      this._orderCoffee();
+    }
     const nearDoor = Phaser.Math.Distance.Between(p.x, p.y, 320, 350) < 34
       && this.time.now > this.exitLockUntil;
     this.exitPrompt.setVisible(nearDoor);
