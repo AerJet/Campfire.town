@@ -32,21 +32,13 @@ function addOutline(ctx, w, h) {
   ctx.putImageData(img, 0, 0);
 }
 
-// Chibi player, 20x26 canvas, drawn in 2px blocks. Two frames for the walk cycle.
-export function makePlayerTex(scene, key) {
-  for (const frame of [0, 1]) {
-    canvasTex(scene, `${key}${frame}`, 20, 26, (ctx) => {
-      ctx.fillStyle = hex(P.roofTerracotta); ctx.fillRect(6, 1, 8, 4);   // hat dome
-      ctx.fillStyle = hex(P.roofOchre); ctx.fillRect(8, 1, 4, 2);        // hat highlight
-      ctx.fillStyle = hex(P.roofTerracotta); ctx.fillRect(3, 5, 14, 2);  // brim
-      ctx.fillStyle = hex(P.wallCream); ctx.fillRect(5, 7, 10, 6);       // face
-      ctx.fillStyle = hex(0x3a2a22); ctx.fillRect(7, 9, 2, 2); ctx.fillRect(11, 9, 2, 2); // eyes
-      ctx.fillStyle = hex(P.wallCream); ctx.fillRect(5, 13, 10, 6);      // tunic
-      ctx.fillStyle = hex(P.ember); ctx.fillRect(5, 17, 10, 2);          // belt
-      ctx.fillStyle = hex(0x6a4936);                                      // boots
-      if (frame === 0) { ctx.fillRect(5, 19, 4, 5); ctx.fillRect(11, 19, 4, 5); }
-      else { ctx.fillRect(3, 19, 4, 5); ctx.fillRect(13, 19, 4, 5); }
-    });
+// Player walk anims from the user's 32x32 spritesheet (3 cols x 6 rows):
+// row 3 = down, row 4 = up, row 5 = side. Middle frame of each row = idle.
+export function ensurePlayerAnims(scene) {
+  if (!scene.anims.exists("walk-down")) {
+    scene.anims.create({ key: "walk-down", frames: scene.anims.generateFrameNumbers("player1", { frames: [9, 10, 11] }), frameRate: 9, repeat: -1 });
+    scene.anims.create({ key: "walk-up", frames: scene.anims.generateFrameNumbers("player1", { frames: [12, 13, 14] }), frameRate: 9, repeat: -1 });
+    scene.anims.create({ key: "walk-side", frames: scene.anims.generateFrameNumbers("player1", { frames: [15, 16, 17] }), frameRate: 9, repeat: -1 });
   }
 }
 

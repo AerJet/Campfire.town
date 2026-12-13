@@ -1,6 +1,9 @@
 import { PALETTE as P, WORLD, PLAYER_SPEED, CAFE } from "../config.js";
 import { Multiplayer } from "../systems/multiplayer.js";
-import { makePlayerTex, makeTreeTex, makeFlameTex, makeFoamTex } from "../pixel.js";
+import { makeTreeTex, makeFlameTex, makeFoamTex, ensurePlayerAnims } from "../pixel.js";
+
+// which way the user's side-facing walk row points (verified in-game)
+const SIDE_FACES_RIGHT = true; // user sheet row 5 faces right natively
 
 const T = 16;
 const q = (v) => Math.round(v / 2) * 2;
@@ -20,7 +23,11 @@ export class TownScene extends Phaser.Scene {
 
   init(data) { this.spawnAt = data && data.x != null ? data : null; }
 
-  preload() { this.load.image("cafeArt", "assets/sprites/cafe.png"); }
+  preload() {
+    this.load.image("cafeFront", "assets/sprites/cafe-front.png");
+    this.load.spritesheet("player1", "assets/sprites/player-1-walk.png", { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet("streetTiles", "assets/tiles/town-street-lite.png", { frameWidth: 16, frameHeight: 16 });
+  }
 
   create() {
     this.islandCX = WORLD.w / 2;
@@ -28,12 +35,15 @@ export class TownScene extends Phaser.Scene {
     this.islandRX = (WORLD.w - 360) / 2;
     this.islandRY = (WORLD.h - 360) / 2;
 
-    makePlayerTex(this, "p_walk");
     makeTreeTex(this, "tree_green", false);
     makeTreeTex(this, "tree_blossom", true);
     makeFlameTex(this, "f_flame");
     makeFoamTex(this, "t_foam");
+    ensurePlayerAnims(this);
     this.zoomTarget = WORLD.zoom;
+    // user tileset frames: 9/10/11 grass, 12/13/14 flowers, 6/7/8/15/16 sidewalk, 0/2/3/4/5 road
+    this.GRASS_FRAMES = [9, 10, 11];
+    this.FLOWER_FRAMES = [12, 13, 14];
 
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
     this.cameras.main.setBackgroundColor(P.waterDeep);
@@ -84,54 +94,10 @@ export class TownScene extends Phaser.Scene {
       ctx.fillRect(2, 4, 4, 1); ctx.fillRect(3, 5, 2, 1);
       ctx.fillRect(10, 11, 4, 1); ctx.fillRect(11, 12, 2, 1);
     });
-    mk("t_grass0", (ctx) => {
-      ctx.fillStyle = hex(P.grass); ctx.fillRect(0, 0, T, T);
-      speckle(ctx, P.grassHi, 9, 11);
-      speckle(ctx, P.grassLo, 6, 22);
-    });
-    mk("t_grass1", (ctx) => {
-      ctx.fillStyle = hex(P.grass); ctx.fillRect(0, 0, T, T);
-      ctx.fillStyle = hex(P.grassHi);
-      ctx.fillRect(4, 5, 6, 4); ctx.fillRect(5, 4, 4, 6); ctx.fillRect(6, 9, 3, 2);
-      speckle(ctx, P.grassLo, 4, 33);
-    });
-    mk("t_grass2", (ctx) => {
-      ctx.fillStyle = hex(P.grass); ctx.fillRect(0, 0, T, T);
-      ctx.fillStyle = hex(P.grassLo);
-      ctx.fillRect(6, 6, 6, 5); ctx.fillRect(7, 5, 4, 7);
-      speckle(ctx, P.grassHi, 5, 44);
-    });
     mk("t_sand", (ctx) => {
       ctx.fillStyle = hex(P.sand); ctx.fillRect(0, 0, T, T);
       speckle(ctx, P.sandHi, 7, 55);
       speckle(ctx, P.sandLo, 5, 66);
-    });
-    mk("t_path", (ctx) => {
-      ctx.fillStyle = hex(P.path); ctx.fillRect(0, 0, T, T);
-      speckle(ctx, P.sandHi, 6, 77);
-      speckle(ctx, P.pathShadow, 5, 88, 2, 1);
-    });
-    mk("t_cobble", (ctx) => {
-      ctx.fillStyle = hex(P.cobbleShadow); ctx.fillRect(0, 0, T, T);
-      for (const [sx, sy] of [[0, 0], [8, 0], [0, 8], [8, 8]]) {
-        ctx.fillStyle = hex(P.cobble); ctx.fillRect(sx + 1, sy + 1, 6, 6);
-        ctx.fillStyle = hex(P.cobbleHi); ctx.fillRect(sx + 1, sy + 1, 3, 2);
-      }
-    });
-    mk("t_flower", (ctx) => {
-      ctx.fillStyle = hex(P.glow);
-      ctx.fillRect(7, 5, 2, 2); ctx.fillRect(5, 7, 2, 2); ctx.fillRect(9, 7, 2, 2); ctx.fillRect(7, 9, 2, 2);
-      ctx.fillStyle = hex(P.ember); ctx.fillRect(7, 7, 2, 2);
-    });
-    mk("t_mush", (ctx) => {
-      ctx.fillStyle = hex(P.mushroom);
-      ctx.fillRect(5, 7, 6, 3); ctx.fillRect(6, 6, 4, 1);
-      ctx.fillStyle = hex(0xf5efe6); ctx.fillRect(7, 10, 2, 3);
-      ctx.fillStyle = hex(0xf5efe6); ctx.fillRect(6, 7, 1, 1);
-    });
-    mk("t_tuft", (ctx) => {
-      ctx.fillStyle = hex(P.grassHi);
-      ctx.fillRect(4, 9, 1, 4); ctx.fillRect(7, 7, 1, 6); ctx.fillRect(10, 10, 1, 3);
     });
   }
 
@@ -144,15 +110,9 @@ export class TownScene extends Phaser.Scene {
     const rx = this.islandRX, ry = this.islandRY;
     const cols = Math.ceil(WORLD.w / T), rows = Math.ceil(WORLD.h / T);
     const rnd = mulberry32(77);
-    this.bGrass = [
-      this.add.blitter(0, 0, "t_grass0").setDepth(1),
-      this.add.blitter(0, 0, "t_grass1").setDepth(1),
-      this.add.blitter(0, 0, "t_grass2").setDepth(1),
-    ];
+    this.bGrass = this.add.blitter(0, 0, "streetTiles").setDepth(1); // grass frames 9/10/11
     this.bSand = this.add.blitter(0, 0, "t_sand").setDepth(1);
-    this.bTuft = this.add.blitter(0, 0, "t_tuft").setDepth(3);
-    this.bFlower = this.add.blitter(0, 0, "t_flower").setDepth(3);
-    this.bMush = this.add.blitter(0, 0, "t_mush").setDepth(3);
+    this.bFlower = this.add.blitter(0, 0, "streetTiles").setDepth(3); // flower frames 12/13/14
 
     const blobs = [];
     for (let i = 0; i < 26; i++) blobs.push({ x: rnd() * 1.6 - 0.8, y: rnd() * 1.6 - 0.8, r: 0.05 + rnd() * 0.09 });
@@ -165,16 +125,11 @@ export class TownScene extends Phaser.Scene {
         const inner = 0.97 + 0.03 * Math.sin(ang * 3 + 1.3) + 0.02 * Math.sin(ang * 7 + 0.5);
         if (r >= inner + 0.09) continue;
         if (r >= inner) { this.bSand.create(tx * T, ty * T); continue; }
-        let variant = 0;
-        for (const b of blobs) {
-          if (Math.hypot(nx - b.x, ny - b.y) < b.r) { variant = b.r > 0.09 ? 1 : 2; break; }
-        }
-        if (variant === 0 && rnd() < 0.05) variant = 1;
-        this.bGrass[variant].create(tx * T, ty * T);
+        this.bGrass.create(tx * T, ty * T, Phaser.Math.RND.pick(this.GRASS_FRAMES));
         const roll = rnd();
-        if (roll < 0.045) this.bTuft.create(tx * T + ((rnd() * 8) | 0), ty * T + ((rnd() * 8) | 0));
-        else if (roll < 0.06) this.bFlower.create(tx * T + ((rnd() * 8) | 0), ty * T + ((rnd() * 8) | 0));
-        else if (roll < 0.065) this.bMush.create(tx * T + ((rnd() * 8) | 0), ty * T + ((rnd() * 8) | 0));
+        if (roll < 0.05) {
+          this.bFlower.create(tx * T, ty * T, Phaser.Math.RND.pick(this.FLOWER_FRAMES));
+        }
       }
     }
   }
@@ -200,10 +155,10 @@ export class TownScene extends Phaser.Scene {
 
   _paths() {
     const cx = this.islandCX, cy = this.islandCY;
-    const bPath = this.add.blitter(0, 0, "t_path").setDepth(2);
-    const bCobble = this.add.blitter(0, 0, "t_cobble").setDepth(2);
+    const bPath = this.add.blitter(0, 0, "streetTiles").setDepth(2);   // road frames
+    const bCobble = this.add.blitter(0, 0, "streetTiles").setDepth(2); // sidewalk frames
     const used = new Set();
-    const stamp = (x, y, rad, blit) => {
+    const stamp = (x, y, rad, blit, frames) => {
       const tx = Math.floor(x / T), ty = Math.floor(y / T);
       const r2 = rad * rad;
       for (let ox = -Math.ceil(rad); ox <= rad; ox++) {
@@ -212,28 +167,29 @@ export class TownScene extends Phaser.Scene {
           const k = (tx + ox) + "," + (ty + oy);
           if (used.has(k)) continue;
           used.add(k);
-          blit.create((tx + ox) * T, (ty + oy) * T);
+          blit.create((tx + ox) * T, (ty + oy) * T, Phaser.Math.RND.pick(frames));
         }
       }
     };
-    const walk = (pts, rad, blit) => {
+    const walk = (pts, rad, blit, frames) => {
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i], c = pts[i + 1];
         const d = Phaser.Math.Distance.Between(a.x, a.y, c.x, c.y);
         const steps = Math.max(1, Math.ceil(d / (T / 2)));
         for (let s = 0; s <= steps; s++) {
-          stamp(Phaser.Math.Linear(a.x, c.x, s / steps), Phaser.Math.Linear(a.y, c.y, s / steps), rad, blit);
+          stamp(Phaser.Math.Linear(a.x, c.x, s / steps), Phaser.Math.Linear(a.y, c.y, s / steps), rad, blit, frames);
         }
       }
     };
     for (let a = 0; a < 360; a += 4) {
       const rad = (Math.PI / 180) * a;
-      stamp(cx + Math.cos(rad) * 62, cy + Math.sin(rad) * 44, 2.1, bCobble);
+      stamp(cx + Math.cos(rad) * 62, cy + Math.sin(rad) * 44, 2.1, bCobble, [6, 6, 6, 7, 8, 15, 16]);
     }
-    walk([{ x: cx, y: cy }, { x: cx - 180, y: cy - 40 }, { x: cx - 330, y: cy - 140 }], 1.5, bPath);
-    walk([{ x: cx, y: cy }, { x: cx + 170, y: cy - 30 }, { x: cx + 320, y: cy - 160 }], 1.5, bPath);
-    walk([{ x: cx, y: cy }, { x: cx + 60, y: cy + 140 }, { x: cx + 40, y: cy + 260 }], 1.4, bPath);
-    walk([{ x: cx - 100, y: cy }, { x: cx - 60, y: cy + 200 }, { x: cx + 200, y: cy + 250 }], 1.4, bPath);
+    const ROAD = [0, 0, 0, 2, 3, 4, 5]; // mostly plain asphalt, occasional manhole/markings
+    walk([{ x: cx, y: cy }, { x: cx - 180, y: cy - 40 }, { x: cx - 330, y: cy - 140 }], 1.5, bPath, ROAD);
+    walk([{ x: cx, y: cy }, { x: cx + 170, y: cy - 30 }, { x: cx + 320, y: cy - 160 }], 1.5, bPath, ROAD);
+    walk([{ x: cx, y: cy }, { x: cx + 60, y: cy + 140 }, { x: cx + 40, y: cy + 260 }], 1.4, bPath, ROAD);
+    walk([{ x: cx - 100, y: cy }, { x: cx - 60, y: cy + 200 }, { x: cx + 200, y: cy + 250 }], 1.4, bPath, ROAD);
   }
 
   _fire() {
@@ -366,25 +322,23 @@ export class TownScene extends Phaser.Scene {
 
   _cafe() {
     const x = CAFE.x, y = CAFE.y;
-    const W = 216;
+    const W = 320; // 160px art at integer 2x
     const g = this.add.container(x, y).setDepth(y);
     const shadow = this.add.graphics();
     shadow.fillStyle(P.ink, 0.16);
-    shadow.fillEllipse(0, 4, W + 46, 34);
+    shadow.fillEllipse(0, 4, W + 40, 34);
     g.add(shadow);
-    const art = this.add.image(0, 0, "cafeArt").setOrigin(0.5, 1);
-    const H = Math.round(art.height * (W / art.width));
-    art.setDisplaySize(W, H);
+    const art = this.add.image(0, 0, "cafeFront").setOrigin(0.5, 1).setScale(2);
     g.add(art);
-    const doorX = x + (0.4 - 0.5) * W;
+    const doorX = x; // door is centered in the artwork
     const mat = this.add.graphics().setDepth(y);
     mat.fillStyle(P.cobbleHi, 0.7);
-    mat.fillEllipse(doorX, y + 12, 44, 11);
-    this._cafeTable(x - 138, y + 44);
-    this._cafeTable(x + 128, y + 40);
+    mat.fillEllipse(doorX, y + 12, 48, 12);
+    this._cafeTable(x - 190, y + 46);
+    this._cafeTable(x + 186, y + 42);
     this.cafeDoor = { x: doorX, y: y + 2 };
     this.cafeLockUntil = this.time.now + 800;
-    this.cafePrompt = this.add.text(x, y - H - 26, "press E to enter the caf\u00e9", {
+    this.cafePrompt = this.add.text(x, y - 346, "press E to enter the caf\u00e9", {
       fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "11px", color: "#f5efe6",
       backgroundColor: "#2a221dd9", padding: { x: 8, y: 4 },
     }).setOrigin(0.5).setDepth(1500).setVisible(false);
@@ -451,11 +405,12 @@ export class TownScene extends Phaser.Scene {
     const cy = this.spawnAt ? this.spawnAt.y : this.islandCY + 60;
     this.player = this.add.container(cx, cy);
     const shadow = this.add.graphics();
-    shadow.fillStyle(P.ink, 0.18); shadow.fillEllipse(0, 2, 26, 9);
+    shadow.fillStyle(P.ink, 0.18); shadow.fillEllipse(0, 2, 30, 10);
     this.player.add(shadow);
-    const body = this.add.image(0, 0, "p_walk0").setOrigin(0.5, 1).setScale(2);
+    const body = this.add.sprite(0, 2, "player1", 10).setOrigin(0.5, 1).setScale(2);
     this.player.add(body);
     this.playerBody = body;
+    this.lastDir = "down";
     this.player.setDepth(this.player.y);
     this.cameras.main.startFollow(this.player, true, 0.09, 0.09);
     this.cameras.main.centerOn(this.player.x, this.player.y);
@@ -467,6 +422,27 @@ export class TownScene extends Phaser.Scene {
     });
 
     this.mp = new Multiplayer(this);
+  }
+
+  _animPlayer(vx, vy) {
+    const body = this.playerBody;
+    if (vx < 0) {
+      body.play("walk-side", true); body.setFlipX(SIDE_FACES_RIGHT);
+      this.lastDir = "side";
+    } else if (vx > 0) {
+      body.play("walk-side", true); body.setFlipX(!SIDE_FACES_RIGHT);
+      this.lastDir = "side";
+    } else if (vy < 0) {
+      body.play("walk-up", true); this.lastDir = "up";
+    } else {
+      body.play("walk-down", true); this.lastDir = "down";
+    }
+  }
+
+  _idlePlayer() {
+    const body = this.playerBody;
+    body.anims.stop();
+    body.setFrame(this.lastDir === "up" ? 13 : this.lastDir === "side" ? 16 : 10);
   }
 
   _fog() {
@@ -521,13 +497,9 @@ export class TownScene extends Phaser.Scene {
         this.target = null;
       }
       this.clickMarker.setVisible(false);
-      this.playerBody.y = -Math.abs(Math.sin(time * 0.02)) * 3;
-      this.playerBody.setFrame(((time / 140) | 0) % 2);
-      if (vx < 0) this.playerBody.setFlipX(true);
-      else if (vx > 0) this.playerBody.setFlipX(false);
+      this._animPlayer(vx, vy);
     } else {
-      this.playerBody.y = 0;
-      this.playerBody.setFrame(0);
+      this._idlePlayer();
     }
     this.player.setDepth(p.y);
     const mid = this.cameras.main.midPoint;

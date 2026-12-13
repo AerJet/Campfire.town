@@ -1,5 +1,7 @@
 import { PALETTE as P, PLAYER_SPEED, CAFE } from "../config.js";
-import { makePlayerTex } from "../pixel.js";
+import { ensurePlayerAnims } from "../pixel.js";
+
+const SIDE_FACES_RIGHT = true; // user sheet row 5 faces right natively
 
 const q = (v) => Math.round(v / 2) * 2;
 const hex = (n) => "#" + n.toString(16).padStart(6, "0");
@@ -18,6 +20,10 @@ function mulberry32(a) {
 export class CafeScene extends Phaser.Scene {
   constructor() { super("cafe"); }
 
+  preload() {
+    this.load.spritesheet("player1", "assets/sprites/player-1-walk.png", { frameWidth: 32, frameHeight: 32 });
+  }
+
   create() {
     this.cameras.main.setBackgroundColor(VOID);
     this.cameras.main.setZoom(2);
@@ -28,7 +34,7 @@ export class CafeScene extends Phaser.Scene {
     });
 
     this._buildTiles();
-    makePlayerTex(this, "p_walk");
+    ensurePlayerAnims(this);
     this._floor();
     this._walls();
     this._counter();
@@ -215,11 +221,12 @@ export class CafeScene extends Phaser.Scene {
   _player() {
     this.player = this.add.container(320, 320);
     const shadow = this.add.graphics();
-    shadow.fillStyle(P.ink, 0.18); shadow.fillEllipse(0, 2, 26, 9);
+    shadow.fillStyle(P.ink, 0.18); shadow.fillEllipse(0, 2, 30, 10);
     this.player.add(shadow);
-    const body = this.add.image(0, 0, "p_walk0").setOrigin(0.5, 1).setScale(2);
+    const body = this.add.sprite(0, 2, "player1", 10).setOrigin(0.5, 1).setScale(2);
     this.player.add(body);
     this.playerBody = body;
+    this.lastDir = "down";
   }
 
   _prompt() {
@@ -253,13 +260,20 @@ export class CafeScene extends Phaser.Scene {
       p.x = Phaser.Math.Clamp(p.x + (vx / len) * PLAYER_SPEED * (delta / 1000), 30, IW - 30);
       p.y = Phaser.Math.Clamp(p.y + (vy / len) * PLAYER_SPEED * (delta / 1000), 78, 348);
       if (this._blocked(p.x, p.y)) { p.x = oldX; p.y = oldY; }
-      this.playerBody.y = -Math.abs(Math.sin(time * 0.02)) * 3;
-      this.playerBody.setFrame(((time / 140) | 0) % 2);
-      if (vx < 0) this.playerBody.setFlipX(true);
-      else if (vx > 0) this.playerBody.setFlipX(false);
+      if (vx < 0) {
+        this.playerBody.play("walk-side", true); this.playerBody.setFlipX(SIDE_FACES_RIGHT);
+        this.lastDir = "side";
+      } else if (vx > 0) {
+        this.playerBody.play("walk-side", true); this.playerBody.setFlipX(!SIDE_FACES_RIGHT);
+        this.lastDir = "side";
+      } else if (vy < 0) {
+        this.playerBody.play("walk-up", true); this.lastDir = "up";
+      } else {
+        this.playerBody.play("walk-down", true); this.lastDir = "down";
+      }
     } else {
-      this.playerBody.y = 0;
-      this.playerBody.setFrame(0);
+      this.playerBody.anims.stop();
+      this.playerBody.setFrame(this.lastDir === "up" ? 13 : this.lastDir === "side" ? 16 : 10);
     }
     p.setDepth(p.y);
     const nearDoor = Phaser.Math.Distance.Between(p.x, p.y, 320, 350) < 34
