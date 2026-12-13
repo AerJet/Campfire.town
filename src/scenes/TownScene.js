@@ -27,8 +27,12 @@ export class TownScene extends Phaser.Scene {
     this.load.image("cafeFront", "assets/sprites/cafe-front.png");
     this.load.spritesheet("player1", "assets/sprites/player-1-walk.png", { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet("streetTiles", "assets/tiles/town-street-lite.png", { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet("pathTiles", "assets/tiles/tile-stone.png", { frameWidth: 32, frameHeight: 32 });
     for (const t of ["tree-big", "tree-white", "tree-bushy", "tree-tall", "tree-pine", "mush-red", "mush-small"]) {
       this.load.image(t, `assets/sprites/trees/${t}.png`);
+    }
+    for (const t of ["house-red", "house-blue", "house-stilt", "house-green", "house-thatch", "windmill", "stall-red", "stall-blue", "well", "stone-tower", "gazebo", "stone-arch", "fence-long", "fence-short", "fence-gate", "lamppost", "lamppost2", "signpost", "banner-blue", "banner-red", "rock-big", "rock-small", "bush", "bush-flowers", "signpost-rpg", "chest", "crystal-blue", "crystal-purple"]) {
+      this.load.image(t, `assets/sprites/town/${t}.png`);
     }
   }
 
@@ -57,10 +61,10 @@ export class TownScene extends Phaser.Scene {
     this._foam();
     this._paths();
     this._fire();
-    this._tower();
-    this._cottages();
+    this._buildings();
     this._cafe();
-    this._lanterns();
+    this._lamps();
+    this._props();
     this._nature();
     this._fireflies();
     this._player();
@@ -156,12 +160,11 @@ export class TownScene extends Phaser.Scene {
 
   _paths() {
     const cx = this.islandCX, cy = this.islandCY;
-    // lofi.town-style pale pavement everywhere — no dark asphalt tiles
-    const bPath = this.add.blitter(0, 0, "streetTiles").setDepth(2);
-    const bCobble = this.add.blitter(0, 0, "streetTiles").setDepth(2);
+    // lofi.town-style pale stone streets, cut from the user's RPG terrain sheet
+    const bPath = this.add.blitter(0, 0, "pathTiles").setDepth(2);
     const used = new Set();
-    const stamp = (x, y, rad, blit, frames) => {
-      const tx = Math.floor(x / T), ty = Math.floor(y / T);
+    const stamp = (x, y, rad) => {
+      const tx = Math.floor(x / 32), ty = Math.floor(y / 32);
       const r2 = rad * rad;
       for (let ox = -Math.ceil(rad); ox <= rad; ox++) {
         for (let oy = -Math.ceil(rad); oy <= rad; oy++) {
@@ -169,30 +172,30 @@ export class TownScene extends Phaser.Scene {
           const k = (tx + ox) + "," + (ty + oy);
           if (used.has(k)) continue;
           used.add(k);
-          blit.create((tx + ox) * T, (ty + oy) * T, Phaser.Math.RND.pick(frames));
+          bPath.create((tx + ox) * 32, (ty + oy) * 32, 0);
         }
       }
     };
-    const walk = (pts, rad, blit, frames) => {
+    const walk = (pts, rad) => {
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i], c = pts[i + 1];
         const d = Phaser.Math.Distance.Between(a.x, a.y, c.x, c.y);
-        const steps = Math.max(1, Math.ceil(d / (T / 2)));
+        const steps = Math.max(1, Math.ceil(d / 12));
         for (let s = 0; s <= steps; s++) {
-          stamp(Phaser.Math.Linear(a.x, c.x, s / steps), Phaser.Math.Linear(a.y, c.y, s / steps), rad, blit, frames);
+          stamp(Phaser.Math.Linear(a.x, c.x, s / steps), Phaser.Math.Linear(a.y, c.y, s / steps), rad);
         }
       }
     };
-    const PAVE = [6, 6, 6, 7, 8, 15, 16];
-    for (let a = 0; a < 360; a += 4) {
+    for (let a = 0; a < 360; a += 5) {
       const rad = (Math.PI / 180) * a;
-      stamp(cx + Math.cos(rad) * 62, cy + Math.sin(rad) * 44, 2.3, bCobble, PAVE);
+      stamp(cx + Math.cos(rad) * 62, cy + Math.sin(rad) * 46, 1.6);
     }
-    walk([{ x: cx, y: cy }, { x: cx - 180, y: cy - 40 }, { x: cx - 330, y: cy - 140 }], 1.8, bPath, PAVE);
-    walk([{ x: cx, y: cy }, { x: cx + 170, y: cy - 30 }, { x: cx + 320, y: cy - 160 }], 1.8, bPath, PAVE);
-    walk([{ x: cx, y: cy }, { x: cx + 60, y: cy + 140 }, { x: cx + 40, y: cy + 260 }], 1.7, bPath, PAVE);
-    walk([{ x: cx - 100, y: cy }, { x: cx - 60, y: cy + 200 }, { x: cx + 200, y: cy + 250 }], 1.7, bPath, PAVE);
-    walk([{ x: cx + 130, y: cy - 60 }, { x: cx + 220, y: cy - 120 }, { x: cx + 250, y: cy - 160 }], 1.4, bPath, PAVE);
+    walk([{ x: cx, y: cy }, { x: cx - 180, y: cy - 40 }, { x: cx - 330, y: cy - 140 }], 1.1); // NW to the tower
+    walk([{ x: cx, y: cy }, { x: cx + 170, y: cy - 30 }, { x: cx + 320, y: cy - 160 }], 1.1); // NE to the cafe
+    walk([{ x: cx, y: cy }, { x: cx + 60, y: cy + 140 }, { x: cx + 40, y: cy + 260 }], 1.0);  // S
+    walk([{ x: cx - 100, y: cy }, { x: cx - 60, y: cy + 200 }, { x: cx + 200, y: cy + 250 }], 1.0); // SE
+    walk([{ x: cx - 40, y: cy + 80 }, { x: cx - 160, y: cy + 120 }, { x: cx - 260, y: cy + 170 }], 0.9); // W to the thatch house
+    walk([{ x: cx + 130, y: cy - 60 }, { x: cx + 220, y: cy - 120 }, { x: cx + 250, y: cy - 160 }], 0.9); // cafe door branch
   }
 
   _fire() {
@@ -223,82 +226,91 @@ export class TownScene extends Phaser.Scene {
     }
   }
 
-  _tower() {
-    const x = this.islandCX - 330, y = this.islandCY - 140;
+  // a placed sprite building: shadow + image at integer 2x, y-sorted
+  _building(x, y, key, glowOffset) {
+    const tex = this.textures.get(key).getSourceImage();
+    const w = tex.width * 2, h = tex.height * 2;
     const g = this.add.container(x, y).setDepth(y);
-    const b = this.add.graphics();
-    b.fillStyle(P.ink, 0.16); b.fillEllipse(0, 2, 66, 18);
-    b.fillStyle(P.ink, 0.3); b.fillRoundedRect(-29, -152, 58, 152, 20);
-    b.fillStyle(P.wallStone, 1); b.fillRoundedRect(-26, -150, 52, 150, 18);
-    b.fillStyle(P.wallStone, 1);
-    b.fillRect(-26, -110, 52, 2); b.fillRect(-26, -66, 52, 2);
-    b.fillStyle(P.ink, 0.12); b.fillRoundedRect(8, -150, 18, 150, 12);
-    b.fillStyle(P.roofShade, 1); b.fillEllipse(0, -158, 78, 38);
-    b.fillStyle(P.roofTerracotta, 1); b.fillEllipse(0, -161, 72, 34);
-    for (let i = -1; i <= 1; i++) {
-      b.fillStyle(P.roofShade, 1); b.fillCircle(i * 20, -146, 7);
-      b.fillStyle(P.roofTerracotta, 1); b.fillCircle(i * 20, -148, 6);
+    const shadow = this.add.graphics();
+    shadow.fillStyle(P.ink, 0.15);
+    shadow.fillEllipse(0, 4, Math.min(w * 0.92, 300), Math.max(16, w * 0.09));
+    g.add(shadow);
+    g.add(this.add.image(0, 0, key).setOrigin(0.5, 1).setScale(2));
+    if (glowOffset) {
+      this.add.circle(x, y + glowOffset, 26, P.glow, 0.14).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
     }
-    b.fillStyle(0xf5efe6, 1); b.fillCircle(0, -40, 14);
-    b.lineStyle(3, P.wood, 1); b.strokeCircle(0, -40, 14);
-    b.lineStyle(2, P.ink, 0.7);
-    b.lineBetween(0, -40, 0, -49); b.lineBetween(0, -40, 7, -38);
-    for (const wy of [-88, -124]) {
-      b.fillStyle(P.glow, 1); b.fillCircle(0, wy, 8);
-    }
-    g.add(b);
-    for (const wy of [-88, -124]) {
-      this.add.circle(x, y + wy, 18, P.glow, 0.16).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
-    }
-    this.beacon = this.add.graphics().setDepth(1300).setPosition(x, y - 152);
+    return g;
+  }
+
+  _buildings() {
+    const cx = this.islandCX, cy = this.islandCY;
+    // stone tower keeps its rotating beacon (NW end of the north street)
+    const tx = cx - 330, ty = cy - 140;
+    this._building(tx, ty, "stone-tower");
+    this.beacon = this.add.graphics().setDepth(1300).setPosition(tx, ty - 224);
     this.beacon.fillStyle(P.glow, 0.35);
     this.beacon.fillTriangle(0, 0, 210, -26, 210, 26);
     this.beacon.setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: this.beacon, angle: 360, duration: 8000, repeat: -1 });
+    // windmill landmark, north meadow
+    this._building(cx - 80, cy - 260, "windmill");
+    // houses along the streets (user's Fantasy Village sheet)
+    this._building(cx - 200, cy - 240, "house-red");
+    this._building(cx + 410, cy + 15, "house-blue");
+    this._building(cx + 300, cy + 230, "house-green");
+    this._building(cx + 30, cy + 330, "house-stilt");
+    this._building(cx - 300, cy + 180, "house-thatch");
+    // market stalls flanking the south plaza
+    this._building(cx - 175, cy + 100, "stall-red");
+    this._building(cx + 195, cy + 100, "stall-blue");
+    // well on the north plaza edge + gazebo in the southeast meadow
+    this._building(cx - 100, cy - 25, "well");
+    this._building(cx + 420, cy + 230, "gazebo");
+    // stone arch by the west street
+    this._building(cx - 215, cy - 95, "stone-arch");
   }
 
-  _cottage(x, y, roof, smoke) {
-    const g = this.add.container(x, y).setDepth(y);
-    const b = this.add.graphics();
-    b.fillStyle(P.ink, 0.16); b.fillEllipse(0, 6, 110, 20);
-    b.fillStyle(P.ink, 0.3); b.fillRoundedRect(-50, -64, 100, 70, 14);
-    b.fillStyle(P.wallCream, 1); b.fillRoundedRect(-46, -62, 92, 66, 12);
-    b.fillStyle(P.wood, 0.22); b.fillRect(-2, -62, 3, 66);
-    b.fillStyle(P.roofShade, 1); b.fillEllipse(0, -66, 126, 52);
-    b.fillStyle(roof, 1); b.fillEllipse(0, -69, 120, 48);
-    for (let i = -2; i <= 2; i++) {
-      b.fillStyle(P.roofShade, 1); b.fillCircle(i * 22, -50, 8);
-      b.fillStyle(roof, 1); b.fillCircle(i * 22, -52, 7);
-    }
-    b.fillStyle(P.cobbleShadow, 1); b.fillRect(22, -104, 14, 28);
-    b.fillStyle(P.cobble, 1); b.fillRect(24, -102, 10, 24);
-    b.fillStyle(P.glow, 1); b.fillCircle(-16, -28, 11);
-    b.lineStyle(3, P.wood, 1); b.strokeCircle(-16, -28, 11);
-    b.lineStyle(2, P.wood, 1);
-    b.lineBetween(-16, -39, -16, -17); b.lineBetween(-27, -28, -5, -28);
-    b.fillStyle(P.grassLo, 1); b.fillRect(-26, -14, 20, 5);
-    b.fillStyle(P.blossom, 1); b.fillRect(-24, -16, 3, 3); b.fillRect(-16, -16, 3, 3); b.fillRect(-11, -16, 3, 3);
-    b.fillStyle(P.wood, 1);
-    b.fillRoundedRect(10, -34, 22, 38, { tl: 11, tr: 11, bl: 2, br: 2 });
-    b.fillStyle(P.glow, 1); b.fillCircle(27, -14, 2);
-    g.add(b);
-    this.add.circle(x - 16, y - 28, 20, P.glow, 0.16).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
-    if (smoke) {
-      const sm = this.add.ellipse(x + 29, y - 110, 16, 10, 0xf5efe6, 0.22).setDepth(y + 40);
-      this.tweens.add({
-        targets: sm, y: y - 190, alpha: 0, scaleX: 2.2, duration: 3400, repeat: -1,
-        delay: Phaser.Math.Between(0, 1500),
-        onRepeat: () => { sm.y = y - 110; sm.alpha = 0.22; sm.scaleX = 1; },
-      });
-    }
-  }
-
-  _cottages() {
+  _lamps() {
     const cx = this.islandCX, cy = this.islandCY;
-    this._cottage(cx - 330, cy - 40, P.roofOchre, false);
-    this._cottage(cx + 320, cy - 110, P.roofTerracotta, true);
-    this._cottage(cx + 40, cy + 270, P.roofTerracotta, false);
-    this._cottage(cx - 180, cy + 190, P.roofOchre, false);
+    const spots = [
+      [cx - 120, cy - 12], [cx + 110, cy - 8], [cx + 50, cy + 130],
+      [cx - 250, cy - 70], [cx + 240, cy - 70], [cx - 90, cy + 210],
+    ];
+    spots.forEach(([x, y], i) => {
+      const g = this.add.container(x, y).setDepth(y);
+      const b = this.add.graphics();
+      b.fillStyle(P.ink, 0.18); b.fillEllipse(3, 3, 18, 7);
+      g.add(b);
+      g.add(this.add.image(0, 1, i % 2 ? "lamppost2" : "lamppost").setOrigin(0.5, 1).setScale(2));
+      this.add.ellipse(x, y + 4, 60, 22, P.glow, 0.13).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
+      const orb = this.add.circle(x, y - 118, 18, P.glow, 0.14).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: orb, alpha: { from: 0.1, to: 0.2 }, duration: 1100 + (i % 4) * 220, yoyo: true, repeat: -1 });
+    });
+  }
+
+  _props() {
+    const cx = this.islandCX, cy = this.islandCY;
+    // fenced flower garden southwest, by the thatch house
+    const gx = cx - 270, gy = cy + 240;
+    for (let i = 0; i < 3; i++) {
+      this.add.image(gx - 40 + i * 84, gy - 34, "fence-long").setOrigin(0.5, 1).setScale(2).setDepth(gy - 34);
+    }
+    this.add.image(gx - 40, gy + 44, "fence-long").setOrigin(0.5, 1).setScale(2).setFlipX(true).setDepth(gy + 44);
+    this.add.image(gx + 44, gy + 44, "fence-gate").setOrigin(0.5, 1).setScale(2).setDepth(gy + 44);
+    this.add.image(gx + 148, gy + 44, "fence-long").setOrigin(0.5, 1).setScale(2).setFlipX(true).setDepth(gy + 44);
+    for (const [fx, fy, k] of [[gx - 60, gy + 5, "bush-flowers"], [gx + 40, gy, "bush"], [gx + 120, gy + 8, "bush-flowers"], [gx - 10, gy - 15, "bush"]]) {
+      this.add.image(fx, fy, k).setOrigin(0.5, 1).setScale(2).setDepth(fy);
+    }
+    // signpost + banners around the plaza, chest + crystals as little discoveries
+    this.add.image(cx + 78, cy + 36, "signpost").setOrigin(0.5, 1).setScale(2).setDepth(cy + 36);
+    this.add.image(cx - 45, cy - 20, "banner-blue").setOrigin(0.5, 1).setScale(2).setDepth(cy - 20);
+    this.add.image(cx + 165, cy - 55, "banner-red").setOrigin(0.5, 1).setScale(2).setDepth(cy - 55);
+    this.add.image(cx - 350, cy - 60, "chest").setOrigin(0.5, 1).setScale(2).setDepth(cy - 60);
+    this.add.image(cx - 310, cy - 58, "crystal-blue").setOrigin(0.5, 1).setScale(2).setDepth(cy - 58);
+    this.add.image(cx + 445, cy + 250, "crystal-purple").setOrigin(0.5, 1).setScale(2).setDepth(cy + 250);
+    this.add.image(cx + 420, cy + 255, "rock-big").setOrigin(0.5, 1).setScale(2).setDepth(cy + 255);
+    this.add.image(cx - 420, cy + 60, "rock-small").setOrigin(0.5, 1).setScale(2).setDepth(cy + 60);
+    this.add.image(cx - 445, cy + 66, "signpost-rpg").setOrigin(0.5, 1).setScale(2).setDepth(cy + 66);
   }
 
   _cafeTable(tx, ty) {
@@ -347,25 +359,6 @@ export class TownScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(1500).setVisible(false);
   }
 
-  _lanterns() {
-    const cx = this.islandCX, cy = this.islandCY;
-    const spots = [
-      [cx - 120, cy - 12], [cx + 110, cy - 8], [cx + 50, cy + 130],
-      [cx - 250, cy - 70], [cx + 240, cy - 70], [cx - 60, cy + 200],
-    ];
-    for (const [x, y] of spots) {
-      const g = this.add.container(x, y).setDepth(y);
-      const b = this.add.graphics();
-      b.fillStyle(P.ink, 0.18); b.fillEllipse(3, 4, 18, 7);
-      b.fillStyle(P.wood, 1); b.fillRoundedRect(-3, -52, 6, 52, 3);
-      b.fillStyle(P.ink, 0.3); b.fillCircle(0, -58, 10);
-      b.fillStyle(P.glow, 1); b.fillCircle(0, -58, 8);
-      g.add(b);
-      this.add.ellipse(x, y + 4, 70, 26, P.glow, 0.14).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
-      const orb = this.add.circle(x, y - 58, 18, P.glow, 0.14).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
-      this.tweens.add({ targets: orb, alpha: { from: 0.1, to: 0.2 }, duration: 1100 + Math.random() * 800, yoyo: true, repeat: -1 });
-    }
-  }
 
   _tree(x, y, kind = "tree-big", s = 1) {
     const g = this.add.container(x, y).setDepth(y);
@@ -381,22 +374,22 @@ export class TownScene extends Phaser.Scene {
   _nature() {
     const cx = this.islandCX, cy = this.islandCY;
     // trees lining the streets and dotted around the island (user's tree sprites)
-    this._tree(cx - 330, cy - 200, "tree-big");      // NW by the tower street
+    this._tree(cx - 410, cy - 240, "tree-big");      // NW meadow by the tower
     this._tree(cx - 430, cy - 60, "tree-bushy");
     this._tree(cx - 240, cy + 60, "tree-pine");
     this._tree(cx - 470, cy + 150, "tree-big");
-    this._tree(cx + 250, cy + 80, "tree-bushy");
-    this._tree(cx + 380, cy - 40, "tree-tall");
-    this._tree(cx + 460, cy + 120, "tree-big");
-    this._tree(cx + 300, cy + 240, "tree-pine");
+    this._tree(cx + 280, cy + 150, "tree-bushy");
+    this._tree(cx + 450, cy - 120, "tree-tall");
+    this._tree(cx + 490, cy + 150, "tree-big");
+    this._tree(cx + 180, cy + 320, "tree-pine");
     this._tree(cx - 160, cy + 250, "tree-tall");
-    this._tree(cx + 120, cy + 320, "tree-bushy");
+    this._tree(cx + 190, cy + 340, "tree-bushy");
     this._tree(cx - 420, cy + 300, "tree-pine");
     this._tree(cx + 430, cy + 320, "tree-white");
-    this._tree(cx - 300, cy - 280, "tree-white");
-    this._tree(cx + 180, cy - 280, "tree-bushy");
+    this._tree(cx - 480, cy - 190, "tree-white");
+    this._tree(cx - 460, cy + 240, "tree-bushy");
     // little mushrooms near the plaza
-    for (const [mx, my, m] of [[cx - 130, cy + 40, "mush-red"], [cx + 145, cy + 55, "mush-small"], [cx - 90, cy - 95, "mush-small"]]) {
+    for (const [mx, my, m] of [[cx - 130, cy + 40, "mush-red"], [cx + 145, cy + 55, "mush-small"], [cx - 35, cy - 100, "mush-small"]]) {
       this.add.image(mx, my, m).setOrigin(0.5, 1).setScale(0.5).setDepth(my);
     }
   }
