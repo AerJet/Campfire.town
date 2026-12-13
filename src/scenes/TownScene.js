@@ -68,7 +68,7 @@ export class TownScene extends Phaser.Scene {
 
   preload() {
     const v = `?v=${ASSET_V}`;
-    this.load.image("cafeFront", `assets/sprites/lofi/cafe.svg${v}`);
+    this.load.image("cafeFront", `assets/sprites/lofi/cafe-front.png${v}`);
     this.load.spritesheet("player1", `assets/sprites/lofi/player.svg${v}`, { frameWidth: 32, frameHeight: 32 });
     for (const [key, file] of Object.entries(NPC_ASSETS)) {
       this.load.spritesheet(key, `assets/sprites/lofi/${file}${v}`, { frameWidth: 32, frameHeight: 32 });
@@ -253,7 +253,7 @@ export class TownScene extends Phaser.Scene {
         }
       }
     };
-    walk([{ x: cx, y: cy + 145 }, { x: cx, y: cy + 24 }, { x: cx, y: cy - 96 }], 1.35);
+    walk([{ x: cx, y: cy + 145 }, { x: cx, y: cy + 24 }, { x: CAFE.x - 45, y: CAFE.y }], 1.35);
     walk([{ x: cx, y: cy + 220 }, { x: cx + 55, y: cy + 520 }, { x: cx + 100, y: cy + 820 }], 1.2);
     walk([{ x: cx - 520, y: cy - 250 }, { x: cx - 780, y: cy - 390 }, { x: cx - 1020, y: cy - 550 }], 1.2);
     walk([{ x: cx + 520, y: cy - 250 }, { x: cx + 780, y: cy - 390 }, { x: cx + 1020, y: cy - 550 }], 1.2);
@@ -415,25 +415,27 @@ export class TownScene extends Phaser.Scene {
 
   _cafe() {
     const x = CAFE.x, y = CAFE.y;
-    const W = 480;
+    const cafeScale = 2;
+    const W = this.textures.get("cafeFront").getSourceImage().width * cafeScale;
     const g = this.add.container(x, y).setDepth(y);
     const shadow = this.add.graphics();
     shadow.fillStyle(P.ink, 0.16);
     shadow.fillEllipse(0, 4, W + 40, 34);
     g.add(shadow);
-    const art = this.add.image(0, 0, "cafeFront").setOrigin(0.5, 1).setScale(3);
+    const art = this.add.image(0, 0, "cafeFront").setOrigin(0.5, 1).setScale(cafeScale);
     g.add(art);
     const mat = this.add.graphics().setDepth(y);
     mat.fillStyle(P.cobbleHi, 0.7);
-    mat.fillEllipse(x, y + 6, 54, 14);
+    const doorX = x - 45;
+    mat.fillEllipse(doorX, y + 6, 54, 14);
     this._cafeTable(x - 290, y + 30);
     this._cafeTable(x + 290, y + 30);
     for (const [dx, dy] of [[-150, -40], [150, -40], [-150, 55], [150, 55], [-150, 150], [150, 150]]) {
       this._marketTable(this.islandCX + dx, this.islandCY + dy);
     }
-    this.cafeDoor = { x, y: y - 6 };
+    this.cafeDoor = { x: doorX, y: y - 6 };
     this.cafeLockUntil = this.time.now + 800;
-    this.cafePrompt = this.add.text(x, y + 44, "press E to enter the caf\u00e9", {
+    this.cafePrompt = this.add.text(doorX, y + 44, "press E to enter the caf\u00e9", {
       fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "11px", color: "#f5efe6",
       backgroundColor: "#2a221dd9", padding: { x: 8, y: 4 },
     }).setOrigin(0.5).setDepth(1500).setVisible(false);

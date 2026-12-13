@@ -23,7 +23,7 @@ export const PALETTE = {
 };
 
 // bump this on every deploy so browsers never reuse stale cached sprites
-export const ASSET_V = "v13";
+export const ASSET_V = "v14";
 
 export const WORLD = { w: 3360, h: 2520, zoom: 1 }; // integer zoom keeps pixels crisp
 export const PLAYER_SPEED = 215;
