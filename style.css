@@ -2,7 +2,7 @@
 html, body { height: 100%; overflow: hidden; background: #2a1c2e; }
 body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #f5efe6; }
 #game { position: fixed; inset: 0; }
-#game canvas { display: block; }
+#game canvas { display: block; image-rendering: pixelated; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 .pill {

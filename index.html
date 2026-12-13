@@ -1,138 +1,63 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campfire.town — cozy 3D focus camp</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #2a1c2e; }
-  body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #f5efe6; }
-  #app3d { display: block; width: 100vw; height: 100vh; touch-action: none; outline: none; }
-  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
-  .pill {
-    pointer-events: auto;
-    background: rgba(28, 26, 23, 0.8);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 14px;
-    box-shadow: 0 6px 24px rgba(20, 12, 8, 0.35);
-    transition: all 0.2s ease;
-    cursor: pointer;
-    user-select: none;
-  }
-  .pill:hover { transform: translateY(-1px); border-color: rgba(255, 255, 255, 0.2); }
-  #timerPill { position: fixed; top: 16px; left: 16px; padding: 10px 16px; }
-  #timerTime { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  #timerSub { font-size: 10px; letter-spacing: 0.08em; color: #c9b8a8; margin-top: 2px; }
-  .panel {
-    display: none;
-    position: fixed;
-    pointer-events: auto;
-    background: rgba(28, 26, 23, 0.88);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 16px;
-    box-shadow: 0 10px 32px rgba(20, 12, 8, 0.45);
-    padding: 14px;
-    z-index: 11;
-  }
-  .panel.open { display: block; }
-  #timerPanel { top: 74px; left: 16px; width: 232px; }
-  #timerPanel .row { display: flex; gap: 6px; margin-bottom: 10px; }
-  .preset-btn {
-    flex: 1; padding: 6px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
-    background: rgba(255,255,255,0.06); color: #f5efe6; font: 600 12px "Plus Jakarta Sans", sans-serif; cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .preset-btn.on, .preset-btn:hover { background: rgba(201, 90, 58, 0.5); border-color: rgba(255, 217, 138, 0.4); }
-  .action-btn {
-    padding: 7px 0; border-radius: 10px; border: none; background: #c95a3a; color: #fff7ec;
-    font: 700 12px "Plus Jakarta Sans", sans-serif; cursor: pointer; flex: 1; transition: all 0.15s ease;
-  }
-  .action-btn:hover { filter: brightness(1.12); }
-  .action-btn.ghost { background: rgba(255,255,255,0.1); color: #f5efe6; }
-  #tasksPill { position: fixed; top: 16px; right: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; }
-  #tasksPill .dot { width: 8px; height: 8px; border-radius: 50%; background: #88d8c8; }
-  #tasksPill.all-done .dot { background: #ffd98a; }
-  #taskCount { font-weight: 800; font-size: 14px; }
-  #tasksPanel { top: 74px; right: 16px; width: 250px; }
-  #taskInput {
-    width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
-    background: rgba(255,255,255,0.07); color: #f5efe6; font: 500 13px "Plus Jakarta Sans", sans-serif; outline: none;
-  }
-  #taskInput:focus { border-color: rgba(255, 217, 138, 0.5); }
-  #tasksList { list-style: none; margin: 10px 0 0; padding: 0; max-height: 200px; overflow-y: auto; }
-  #tasksList li { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 13px; }
-  #tasksList li.done span { text-decoration: line-through; opacity: 0.5; }
-  #tasksList li span { flex: 1; cursor: pointer; }
-  #tasksList .del { background: none; border: none; color: #c9b8a8; font-size: 15px; cursor: pointer; padding: 0 4px; }
-  #tasksList .del:hover { color: #ff9a7a; }
-  #tasksPanel .hint { font-size: 10px; color: #a8988a; margin-top: 8px; }
-  #audioPill { position: fixed; bottom: 16px; right: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
-  #audioPanel { bottom: 74px; right: 16px; width: 230px; }
-  #audioPanel label { display: block; font-size: 11px; color: #c9b8a8; margin: 10px 0 4px; letter-spacing: 0.05em; }
-  #audioPanel input[type="range"] { width: 100%; accent-color: #c95a3a; }
-  #hintPill { position: fixed; bottom: 16px; left: 16px; padding: 8px 14px; font-size: 11px; color: #d8c8b8; display: flex; gap: 12px; align-items: center; }
-  #hintPill b { color: #ffd98a; font-weight: 700; }
-  #hintPill a { color: #f5efe6; text-decoration: none; border-bottom: 1px dotted rgba(255,255,255,0.4); }
-  #emberBadge { display: inline-flex; align-items: center; gap: 5px; color: #ffb066; font-weight: 800; }
-  #bootError {
-    display: none; position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
-    background: #5a2a22; color: #ffd98a; border: 1px solid #c95a3a; border-radius: 12px;
-    padding: 10px 18px; font-size: 13px; z-index: 50;
-  }
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Campfire.town</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<canvas id="app3d"></canvas>
-<div id="hud">
-  <div id="timerPill" class="pill">
-    <div id="timerTime">25:00</div>
-    <div id="timerSub">FOCUS • Cycle 1/4</div>
-  </div>
-  <div id="timerPanel" class="panel">
-    <div class="row">
-      <button class="preset-btn" data-min="15">15m</button>
-      <button class="preset-btn" data-min="25">25m</button>
-      <button class="preset-btn" data-min="50">50m</button>
+  <div id="game"></div>
+
+  <div id="hud">
+    <div class="pill timer-pill">
+      <div class="timer" id="timer">25:00</div>
+      <div class="sub" id="timerSub">READY · 25m · 🔥 0</div>
+      <div class="presets">
+        <button id="p15">15</button>
+        <button id="p25" class="on">25</button>
+        <button id="p50">50</button>
+      </div>
+      <div class="row">
+        <button id="startBtn" class="primary">Start</button>
+        <button id="resetBtn">Reset</button>
+      </div>
     </div>
-    <div class="row">
-      <button id="btnStart" class="action-btn">Start</button>
-      <button id="btnReset" class="action-btn ghost">Reset</button>
+
+    <div class="pill coins-pill">🪙 <span id="coins">0</span></div>
+
+    <button class="pill icon-pill" id="taskPanelBtn" title="Tasks (T)">📋</button>
+
+    <div class="pill task-panel" id="taskPanel">
+      <h3>Tasks</h3>
+      <div id="taskList"></div>
+      <input id="taskAdd" type="text" placeholder="add a task, press Enter…" />
     </div>
-    <div style="font-size:11px;color:#c9b8a8;text-align:center;margin-top:8px">
-      🔥 <span id="emberBadge"><span id="emberCount">0</span> embers earned</span>
+
+    <div class="pill audio-pill">
+      <button id="playBtn" class="primary">▶</button>
+      <div class="audio-info">
+        <div class="track">campfire radio</div>
+        <div class="hint" id="audioHint">press play to tune in</div>
+      </div>
+      <div class="sliders">
+        <label>🌧 <input type="range" id="volRain" min="0" max="100" /></label>
+        <label>🔥 <input type="range" id="volFire" min="0" max="100" /></label>
+      </div>
     </div>
   </div>
-  <div id="tasksPill" class="pill">
-    <span class="dot"></span>
-    <span id="taskCount">0</span>
-    <span style="font-size:11px;color:#c9b8a8">tasks · T</span>
-  </div>
-  <div id="tasksPanel" class="panel">
-    <input id="taskInput" placeholder="Add a task, press Enter…">
-    <ul id="tasksList"></ul>
-    <div class="hint">Shortcuts: T toggles this list</div>
-  </div>
-  <div id="audioPill" class="pill">🎧 <span>campfire radio</span></div>
-  <div id="audioPanel" class="panel">
-    <label>MASTER</label><input type="range" id="volMaster" min="0" max="100">
-    <label>CAMPFIRE CRACKLE</label><input type="range" id="volFire" min="0" max="100">
-    <label>LOFI PAD</label><input type="range" id="volLofi" min="0" max="100">
-  </div>
-  <div id="hintPill" class="pill">
-    <span><b>drag</b> orbit</span><span><b>wheel</b> zoom</span><span><b>WASD</b> walk</span>
-    <a href="classic.html">2D classic →</a>
-  </div>
-</div>
-<div id="bootError"></div>
-<script src="vendor/playcanvas.min.js"></script>
-<script type="module" src="src3d/main.js"></script>
+  <script src="vendor/phaser.min.js"></script>
+  <div id="bootError" style="display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#c95a3a;color:#fff;font:600 13px 'Plus Jakarta Sans',sans-serif;padding:8px 14px;border-radius:10px;z-index:99"></div>
+  <script>
+    window.addEventListener("error", (e) => {
+      const el = document.getElementById("bootError");
+      el.style.display = "block";
+      el.textContent = "boot error: " + (e.message || e.target?.src || "unknown");
+    });
+  </script>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

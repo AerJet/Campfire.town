@@ -1,5 +1,6 @@
 import { PALETTE as P, WORLD, PLAYER_SPEED, CAFE } from "../config.js";
 import { Multiplayer } from "../systems/multiplayer.js";
+import { makePlayerTex, makeTreeTex, makeFlameTex, makeFoamTex } from "../pixel.js";
 
 const T = 16;
 const q = (v) => Math.round(v / 2) * 2;
@@ -26,6 +27,13 @@ export class TownScene extends Phaser.Scene {
     this.islandCY = WORLD.h / 2;
     this.islandRX = (WORLD.w - 360) / 2;
     this.islandRY = (WORLD.h - 360) / 2;
+
+    makePlayerTex(this, "p_walk");
+    makeTreeTex(this, "tree_green", false);
+    makeTreeTex(this, "tree_blossom", true);
+    makeFlameTex(this, "f_flame");
+    makeFoamTex(this, "t_foam");
+    this.zoomTarget = WORLD.zoom;
 
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
     this.cameras.main.setBackgroundColor(P.waterDeep);
@@ -174,16 +182,17 @@ export class TownScene extends Phaser.Scene {
   _foam() {
     const cx = this.islandCX, cy = this.islandCY;
     const rx = this.islandRX, ry = this.islandRY;
-    for (let i = 0; i < 42; i++) {
-      const a = (i / 42) * Math.PI * 2;
+    for (let i = 0; i < 46; i++) {
+      const a = (i / 46) * Math.PI * 2;
       const jit = 1.005 + 0.03 * Math.sin(a * 3 + 1.3) + 0.02 * Math.sin(a * 7 + 0.5);
-      const f = this.add.ellipse(
-        cx + Math.cos(a) * rx * jit,
-        cy + Math.sin(a) * ry * jit,
-        10 + (i % 3) * 4, 4, 0xf5efe6, 0.26
-      ).setDepth(1);
+      const fx = q(cx + Math.cos(a) * rx * jit);
+      const fy = q(cy + Math.sin(a) * ry * jit);
+      const f = this.add.image(fx, fy, "t_foam")
+        .setDepth(1).setAlpha(0.2)
+        .setScale(1 + (i % 3) * 0.5)
+        .setFlipX(i % 2 === 0);
       this.tweens.add({
-        targets: f, alpha: { from: 0.1, to: 0.32 }, scaleX: { from: 0.8, to: 1.15 },
+        targets: f, alpha: { from: 0.08, to: 0.34 },
         duration: 1600 + (i % 5) * 230, yoyo: true, repeat: -1, delay: (i % 7) * 180,
       });
     }
@@ -242,14 +251,8 @@ export class TownScene extends Phaser.Scene {
       log.setStrokeStyle(2, P.ink, 0.35);
     }
     this.glow = this.add.circle(cx, cy - 8, 90, P.glow, 0.16).setDepth(cy - 4).setBlendMode(Phaser.BlendModes.ADD);
-    this.flameOuter = this.add.ellipse(cx, cy - 6, 40, 56, P.ember).setDepth(cy + 2);
-    this.flameMid = this.add.ellipse(cx, cy - 2, 26, 40, P.flameMid).setDepth(cy + 2);
-    this.flameCore = this.add.ellipse(cx, cy + 2, 14, 24, P.flameCore).setDepth(cy + 2);
-    this.lickL = this.add.ellipse(cx - 14, cy - 12, 12, 22, P.flameMid, 0.9).setDepth(cy + 2);
-    this.lickR = this.add.ellipse(cx + 15, cy - 10, 10, 18, P.flameMid, 0.9).setDepth(cy + 2);
-    this.tweens.add({ targets: [this.flameOuter, this.flameMid, this.flameCore], scaleY: { from: 1, to: 1.14 }, scaleX: { from: 1, to: 0.94 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    this.tweens.add({ targets: this.lickL, scaleY: { from: 0.9, to: 1.25 }, alpha: { from: 0.9, to: 0.6 }, duration: 620, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    this.tweens.add({ targets: this.lickR, scaleY: { from: 1.2, to: 0.85 }, alpha: { from: 0.7, to: 0.95 }, duration: 740, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.flame = this.add.image(q(cx), q(cy - 14), "f_flame").setDepth(cy + 2).setScale(2).setOrigin(0.5, 1);
+    this.tweens.add({ targets: this.flame, scaleY: { from: 1.9, to: 2.2 }, scaleX: { from: 2, to: 1.85 }, duration: 620, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.tweens.add({ targets: this.glow, alpha: { from: 0.12, to: 0.22 }, duration: 1300, yoyo: true, repeat: -1 });
     for (let i = 0; i < 3; i++) {
       const spark = this.add.circle(cx + Phaser.Math.Between(-8, 8), cy - 20, 2, P.flameMid, 0.9).setDepth(cy + 8).setBlendMode(Phaser.BlendModes.ADD);
@@ -409,27 +412,13 @@ export class TownScene extends Phaser.Scene {
 
   _tree(x, y, s, blossom) {
     const g = this.add.container(x, y).setDepth(y);
-    const b = this.add.graphics();
-    b.fillStyle(P.ink, 0.15); b.fillEllipse(4 * s, 4 * s, 46 * s, 15 * s);
-    b.fillStyle(P.ink, 0.3); b.fillRoundedRect(q(-5 * s), q(-32 * s), q(9 * s), q(34 * s), 4);
-    b.fillStyle(P.wood, 1); b.fillRoundedRect(q(-4 * s), q(-31 * s), q(7 * s), q(32 * s), 3);
-    const leaf = blossom ? P.blossom : P.grass;
-    const leafHi = blossom ? 0xf2bcc9 : P.grassHi;
-    const leafLo = blossom ? 0xc9859a : P.grassLo;
-    for (const [ox, oy, r] of [[-14, -42, 21], [15, -44, 18], [0, -60, 23]]) {
-      b.fillStyle(P.ink, 0.3); b.fillCircle(q(ox * s), q(oy * s), q(r * s + 2));
-      b.fillStyle(leaf, 1); b.fillCircle(q(ox * s), q(oy * s), q(r * s));
-    }
-    b.fillStyle(leafLo, 0.55); b.fillEllipse(0, q(-36 * s), q(40 * s), q(12 * s));
-    b.fillStyle(leafHi, 0.9);
-    b.fillCircle(q(-7 * s), q(-62 * s), q(8 * s));
-    b.fillCircle(q(9 * s), q(-50 * s), q(6 * s));
-    if (blossom) {
-      b.fillStyle(0xf5efe6, 0.9);
-      b.fillCircle(q(-14 * s), q(-46 * s), q(2 * s));
-      b.fillCircle(q(11 * s), q(-58 * s), q(2 * s));
-    }
-    g.add(b);
+    const shadow = this.add.graphics();
+    shadow.fillStyle(P.ink, 0.15);
+    shadow.fillEllipse(q(4 * s), q(4 * s), q(44 * s), q(14 * s));
+    g.add(shadow);
+    const img = this.add.image(0, 2, blossom ? "tree_blossom" : "tree_green")
+      .setOrigin(0.5, 1).setScale(s);
+    g.add(img);
   }
 
   _nature() {
@@ -461,22 +450,10 @@ export class TownScene extends Phaser.Scene {
     const cx = this.spawnAt ? this.spawnAt.x : this.islandCX;
     const cy = this.spawnAt ? this.spawnAt.y : this.islandCY + 60;
     this.player = this.add.container(cx, cy);
-    const body = this.add.graphics();
-    body.fillStyle(P.ink, 0.18); body.fillEllipse(0, 4, 30, 11);
-    body.fillStyle(P.ink, 0.3); body.fillRoundedRect(-15, -36, 30, 38, 13);
-    body.fillStyle(P.wallCream, 1); body.fillRoundedRect(-13, -34, 26, 36, 11);
-    body.fillStyle(P.ember, 1); body.fillRoundedRect(-13, -12, 26, 5, 2);
-    body.fillStyle(P.ink, 0.3); body.fillEllipse(0, q(-34), q(32), q(20));
-    body.fillStyle(P.roofTerracotta, 1); body.fillEllipse(0, q(-36), q(30), q(18));
-    body.fillStyle(P.flameMid, 0.5); body.fillEllipse(q(-6), q(-40), q(10), q(5));
-    body.fillStyle(P.ink, 1);
-    body.fillCircle(-5, -20, 2.4); body.fillCircle(5, -20, 2.4);
-    body.fillStyle(0xf5efe6, 0.9);
-    body.fillRect(-6, -22, 1, 1); body.fillRect(4, -22, 1, 1);
-    body.fillStyle(P.ember, 0.85);
-    body.fillRoundedRect(-4, -12, 8, 3, 1.5);
-    body.fillStyle(P.ember, 0.35);
-    body.fillCircle(-9, -16, 2.2); body.fillCircle(9, -16, 2.2);
+    const shadow = this.add.graphics();
+    shadow.fillStyle(P.ink, 0.18); shadow.fillEllipse(0, 2, 26, 9);
+    this.player.add(shadow);
+    const body = this.add.image(0, 0, "p_walk0").setOrigin(0.5, 1).setScale(2);
     this.player.add(body);
     this.playerBody = body;
     this.player.setDepth(this.player.y);
@@ -486,8 +463,7 @@ export class TownScene extends Phaser.Scene {
       this.cameras.main.centerOn(this.player.x, this.player.y);
     });
     this.input.on("wheel", (pointer, over, dx, dy) => {
-      const cam = this.cameras.main;
-      cam.setZoom(Phaser.Math.Clamp(cam.zoom - dy * 0.0012, 1.4, 3.2));
+      this.zoomTarget = Phaser.Math.Clamp(this.zoomTarget + (dy > 0 ? -1 : 1), 2, 4);
     });
 
     this.mp = new Multiplayer(this);
@@ -513,6 +489,11 @@ export class TownScene extends Phaser.Scene {
     if (this.waterTS) {
       this.waterTS.tilePositionX += delta * 0.004;
       this.waterTS.tilePositionY += delta * 0.0016;
+    }
+    const cam = this.cameras.main;
+    if (cam.zoom !== this.zoomTarget) {
+      const z = Phaser.Math.Linear(cam.zoom, this.zoomTarget, Math.min(1, delta / 90));
+      cam.setZoom(Math.abs(z - this.zoomTarget) < 0.004 ? this.zoomTarget : z);
     }
     const p = this.player;
     let vx = 0, vy = 0;
@@ -540,12 +521,13 @@ export class TownScene extends Phaser.Scene {
         this.target = null;
       }
       this.clickMarker.setVisible(false);
-      this.playerBody.y = -2.4 * Math.abs(Math.sin(time * 0.02));
-      if (vx < 0) this.playerBody.scaleX = -1;
-      else if (vx > 0) this.playerBody.scaleX = 1;
+      this.playerBody.y = -Math.abs(Math.sin(time * 0.02)) * 3;
+      this.playerBody.setFrame(((time / 140) | 0) % 2);
+      if (vx < 0) this.playerBody.setFlipX(true);
+      else if (vx > 0) this.playerBody.setFlipX(false);
     } else {
       this.playerBody.y = 0;
-      this.playerBody.scaleY = 1 + Math.sin(time * 0.003) * 0.03;
+      this.playerBody.setFrame(0);
     }
     this.player.setDepth(p.y);
     const mid = this.cameras.main.midPoint;

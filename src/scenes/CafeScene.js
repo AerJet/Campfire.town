@@ -1,4 +1,5 @@
 import { PALETTE as P, PLAYER_SPEED, CAFE } from "../config.js";
+import { makePlayerTex } from "../pixel.js";
 
 const q = (v) => Math.round(v / 2) * 2;
 const hex = (n) => "#" + n.toString(16).padStart(6, "0");
@@ -27,6 +28,7 @@ export class CafeScene extends Phaser.Scene {
     });
 
     this._buildTiles();
+    makePlayerTex(this, "p_walk");
     this._floor();
     this._walls();
     this._counter();
@@ -56,14 +58,12 @@ export class CafeScene extends Phaser.Scene {
   _floor() {
     this.add.tileSprite(0, 0, IW, 372, "t_floor").setOrigin(0).setDepth(1);
     const rug = this.add.graphics().setDepth(2);
-    rug.fillStyle(P.ember, 0.9); rug.fillEllipse(200, 250, 190, 110);
-    rug.fillStyle(P.flameMid, 0.45); rug.fillEllipse(200, 250, 150, 84);
-    rug.fillStyle(P.glow, 0.3); rug.fillEllipse(200, 250, 104, 56);
-    rug.fillStyle(0xf5efe6, 0.25);
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      rug.fillCircle(200 + Math.cos(a) * 74, 250 + Math.sin(a) * 40, 3);
-    }
+    rug.fillStyle(P.ink, 0.35); rug.fillRect(116, 196, 168, 104);   // pixel rug, blocky border
+    rug.fillStyle(P.ember, 0.95); rug.fillRect(120, 200, 160, 96);
+    rug.fillStyle(P.flameMid, 0.9); rug.fillRect(130, 210, 140, 76);
+    rug.fillStyle(P.glow, 0.45); rug.fillRect(140, 220, 120, 56);
+    rug.fillStyle(0xf5efe6, 0.5);
+    for (let dx = 128; dx < 272; dx += 16) { rug.fillRect(dx, 202, 4, 4); rug.fillRect(dx, 290, 4, 4); }
   }
 
   _walls() {
@@ -214,16 +214,10 @@ export class CafeScene extends Phaser.Scene {
 
   _player() {
     this.player = this.add.container(320, 320);
-    const body = this.add.graphics();
-    body.fillStyle(P.ink, 0.18); body.fillEllipse(0, 4, 30, 11);
-    body.fillStyle(P.ink, 0.3); body.fillRoundedRect(-15, -36, 30, 38, 13);
-    body.fillStyle(P.wallCream, 1); body.fillRoundedRect(-13, -34, 26, 36, 11);
-    body.fillStyle(P.ember, 1); body.fillRoundedRect(-13, -12, 26, 5, 2);
-    body.fillStyle(P.ink, 0.3); body.fillEllipse(0, q(-34), q(32), q(20));
-    body.fillStyle(P.roofTerracotta, 1); body.fillEllipse(0, q(-36), q(30), q(18));
-    body.fillStyle(P.ink, 1);
-    body.fillCircle(-5, -20, 2.4); body.fillCircle(5, -20, 2.4);
-    body.fillStyle(P.ember, 0.85); body.fillRoundedRect(-4, -12, 8, 3, 1.5);
+    const shadow = this.add.graphics();
+    shadow.fillStyle(P.ink, 0.18); shadow.fillEllipse(0, 2, 26, 9);
+    this.player.add(shadow);
+    const body = this.add.image(0, 0, "p_walk0").setOrigin(0.5, 1).setScale(2);
     this.player.add(body);
     this.playerBody = body;
   }
@@ -259,12 +253,13 @@ export class CafeScene extends Phaser.Scene {
       p.x = Phaser.Math.Clamp(p.x + (vx / len) * PLAYER_SPEED * (delta / 1000), 30, IW - 30);
       p.y = Phaser.Math.Clamp(p.y + (vy / len) * PLAYER_SPEED * (delta / 1000), 78, 348);
       if (this._blocked(p.x, p.y)) { p.x = oldX; p.y = oldY; }
-      this.playerBody.y = -2.4 * Math.abs(Math.sin(time * 0.02));
-      if (vx < 0) this.playerBody.scaleX = -1;
-      else if (vx > 0) this.playerBody.scaleX = 1;
+      this.playerBody.y = -Math.abs(Math.sin(time * 0.02)) * 3;
+      this.playerBody.setFrame(((time / 140) | 0) % 2);
+      if (vx < 0) this.playerBody.setFlipX(true);
+      else if (vx > 0) this.playerBody.setFlipX(false);
     } else {
       this.playerBody.y = 0;
-      this.playerBody.scaleY = 1 + Math.sin(time * 0.003) * 0.03;
+      this.playerBody.setFrame(0);
     }
     p.setDepth(p.y);
     const nearDoor = Phaser.Math.Distance.Between(p.x, p.y, 320, 350) < 34

@@ -22,6 +22,6 @@ export const PALETTE = {
   mushroom: 0x88d8c8,
 };
 
-export const WORLD = { w: 1600, h: 1200, zoom: 2.5 };
+export const WORLD = { w: 1600, h: 1200, zoom: 3 }; // integer zoom keeps pixels crisp
 export const PLAYER_SPEED = 180;
 export const CAFE = { x: 1000, y: 410 };
