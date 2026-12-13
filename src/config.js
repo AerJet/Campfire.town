@@ -23,8 +23,8 @@ export const PALETTE = {
 };
 
 // bump this on every deploy so browsers never reuse stale cached sprites
-export const ASSET_V = "v11";
+export const ASSET_V = "v12";
 
-export const WORLD = { w: 2240, h: 1680, zoom: 1 }; // integer zoom keeps pixels crisp
+export const WORLD = { w: 3360, h: 2520, zoom: 1 }; // integer zoom keeps pixels crisp
 export const PLAYER_SPEED = 215;
-export const CAFE = { x: 1372, y: 574 };
+export const CAFE = { x: WORLD.w / 2 + 252, y: WORLD.h / 2 - 266 };

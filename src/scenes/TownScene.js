@@ -45,6 +45,12 @@ const TOWN_ASSETS = {
   "crystal-blue": "crystal-blue.svg",
   "crystal-purple": "crystal-violet.svg",
 };
+const NPC_ASSETS = {
+  npcRose: "npc-rose.svg",
+  npcAmber: "npc-amber.svg",
+  npcLake: "npc-lake.svg",
+  npcLilac: "npc-lilac.svg",
+};
 
 function mulberry32(a) {
   return function () {
@@ -64,6 +70,9 @@ export class TownScene extends Phaser.Scene {
     const v = `?v=${ASSET_V}`;
     this.load.image("cafeFront", `assets/sprites/lofi/cafe.svg${v}`);
     this.load.spritesheet("player1", `assets/sprites/lofi/player.svg${v}`, { frameWidth: 32, frameHeight: 32 });
+    for (const [key, file] of Object.entries(NPC_ASSETS)) {
+      this.load.spritesheet(key, `assets/sprites/lofi/${file}${v}`, { frameWidth: 32, frameHeight: 32 });
+    }
     for (const [key, file] of Object.entries(TOWN_ASSETS)) {
       this.load.image(key, `assets/sprites/lofi/${file}${v}`);
     }
@@ -100,6 +109,7 @@ export class TownScene extends Phaser.Scene {
     this._nature();
     this._fireflies();
     this._player();
+    this._villagers();
     this._fog();
     this._wireFocus();
 
@@ -200,8 +210,8 @@ export class TownScene extends Phaser.Scene {
   _foam() {
     const cx = this.islandCX, cy = this.islandCY;
     const rx = this.islandRX, ry = this.islandRY;
-    for (let i = 0; i < 64; i++) {
-      const a = (i / 64) * Math.PI * 2;
+    for (let i = 0; i < 96; i++) {
+      const a = (i / 96) * Math.PI * 2;
       const jit = 1.005 + 0.03 * Math.sin(a * 3 + 1.3) + 0.02 * Math.sin(a * 7 + 0.5);
       const fx = q(cx + Math.cos(a) * rx * jit);
       const fy = q(cy + Math.sin(a) * ry * jit);
@@ -254,6 +264,17 @@ export class TownScene extends Phaser.Scene {
     walk([{ x: cx - 140, y: cy }, { x: cx - 84, y: cy + 280 }, { x: cx + 280, y: cy + 350 }], 1.4); // SE
     walk([{ x: cx - 56, y: cy + 112 }, { x: cx - 224, y: cy + 168 }, { x: cx - 364, y: cy + 238 }], 1.2); // W to the thatch house
     walk([{ x: cx + 182, y: cy - 84 }, { x: cx + 220, y: cy - 180 }, { x: cx + 215, y: cy - 255 }], 1.2); // cafe door branch
+    for (let a = 0; a < 360; a += 3) {
+      const rad = (Math.PI / 180) * a;
+      stamp(cx + Math.cos(rad) * 650, cy + Math.sin(rad) * 450, 1.35);
+    }
+    walk([{ x: cx - 250, y: cy - 180 }, { x: cx - 570, y: cy - 390 }, { x: cx - 920, y: cy - 570 }], 1.5);
+    walk([{ x: cx + 180, y: cy - 230 }, { x: cx + 490, y: cy - 420 }, { x: cx + 900, y: cy - 570 }], 1.5);
+    walk([{ x: cx - 330, y: cy + 200 }, { x: cx - 610, y: cy + 390 }, { x: cx - 980, y: cy + 520 }], 1.5);
+    walk([{ x: cx + 300, y: cy + 220 }, { x: cx + 620, y: cy + 410 }, { x: cx + 900, y: cy + 590 }], 1.5);
+    walk([{ x: cx, y: cy + 320 }, { x: cx + 80, y: cy + 600 }, { x: cx + 110, y: cy + 810 }], 1.5);
+    walk([{ x: cx - 400, y: cy + 50 }, { x: cx - 760, y: cy + 70 }, { x: cx - 1050, y: cy + 230 }], 1.45);
+    walk([{ x: cx + 420, y: cy - 90 }, { x: cx + 760, y: cy + 30 }, { x: cx + 1040, y: cy + 210 }], 1.45);
   }
 
   _fire() {
@@ -318,12 +339,23 @@ export class TownScene extends Phaser.Scene {
     this._building(cx + 420, cy + 322, "house-green");
     this._building(cx + 40, cy + 462, "house-stilt");
     this._building(cx - 420, cy + 252, "house-thatch");
+    this._building(cx - 920, cy - 590, "house-blue");
+    this._building(cx + 930, cy - 590, "house-red");
+    this._building(cx + 1080, cy + 180, "house-green");
+    this._building(cx + 900, cy + 620, "house-thatch");
+    this._building(cx - 920, cy + 570, "house-stilt");
+    this._building(cx - 1060, cy + 230, "house-red");
+    this._building(cx - 230, cy - 770, "house-thatch");
+    this._building(cx + 130, cy + 770, "house-blue");
     // market stalls flanking the south plaza
     this._building(cx - 245, cy + 140, "stall-red");
     this._building(cx + 273, cy + 140, "stall-blue");
+    this._building(cx - 690, cy - 250, "stall-blue");
+    this._building(cx + 680, cy + 300, "stall-red");
     // well on the north plaza edge + gazebo in the southeast meadow
     this._building(cx - 140, cy - 35, "well");
     this._building(cx + 588, cy + 322, "gazebo");
+    this._building(cx - 700, cy + 465, "gazebo");
     // stone arch by the west street
     this._building(cx - 300, cy - 133, "stone-arch");
   }
@@ -333,6 +365,9 @@ export class TownScene extends Phaser.Scene {
     const spots = [
       [cx - 168, cy - 17], [cx + 154, cy - 11], [cx + 70, cy + 182],
       [cx - 350, cy - 98], [cx + 336, cy - 98], [cx - 126, cy + 294],
+      [cx - 800, cy - 500], [cx + 800, cy - 500], [cx - 1040, cy + 200],
+      [cx + 1040, cy + 180], [cx - 600, cy + 520], [cx + 750, cy + 560],
+      [cx + 70, cy + 720], [cx - 520, cy - 460],
     ];
     spots.forEach(([x, y], i) => {
       const g = this.add.container(x, y).setDepth(y);
@@ -446,18 +481,172 @@ export class TownScene extends Phaser.Scene {
     this._tree(cx + 602, cy + 448, "tree-white");
     this._tree(cx - 672, cy - 266, "tree-white");
     this._tree(cx - 644, cy + 336, "tree-bushy");
+    for (const [dx, dy, kind] of [
+      [-1230, -180, "tree-big"], [-1180, 360, "tree-pine"], [-1120, -600, "tree-white"],
+      [-980, -780, "tree-tall"], [-840, -700, "tree-big"], [-1040, 700, "tree-bushy"],
+      [-660, 820, "tree-pine"], [-320, -900, "tree-white"], [120, -900, "tree-big"],
+      [540, -820, "tree-pine"], [960, -700, "tree-bushy"], [1220, -230, "tree-tall"],
+      [1220, 390, "tree-white"], [1040, 720, "tree-big"], [600, 860, "tree-bushy"],
+      [180, 900, "tree-pine"],
+    ]) {
+      this._tree(cx + dx, cy + dy, kind);
+    }
     // little mushrooms near the plaza
     for (const [mx, my, m] of [[cx - 182, cy + 56, "mush-red"], [cx + 203, cy + 77, "mush-small"], [cx - 49, cy - 140, "mush-small"]]) {
       this.add.image(mx, my, m).setOrigin(0.5, 1).setScale(0.5).setDepth(my);
     }
   }
 
+  _villagers() {
+    const cx = this.islandCX, cy = this.islandCY;
+    const directions = {
+      down: [9, 10, 11],
+      up: [12, 13, 14],
+      side: [15, 16, 17],
+    };
+    for (const key of Object.keys(NPC_ASSETS)) {
+      for (const [direction, frames] of Object.entries(directions)) {
+        const animationKey = `${key}-walk-${direction}`;
+        if (!this.anims.exists(animationKey)) {
+          this.anims.create({
+            key: animationKey,
+            frames: this.anims.generateFrameNumbers(key, { frames }),
+            frameRate: 7,
+            repeat: -1,
+          });
+        }
+      }
+    }
+
+    const characters = [
+      { name: "Mina", key: "npcRose", greeting: "The lanterns make this place feel like home.", route: [[-130, -190], [100, -190], [260, -30], [160, 180], [-130, 170]] },
+      { name: "Ren", key: "npcAmber", greeting: "Fresh bread at the market today!", route: [[-340, 140], [-240, 300], [20, 350], [270, 250]] },
+      { name: "Kiko", key: "npcLake", greeting: "I take the long way just to hear the river.", route: [[180, -360], [320, -250], [470, -90], [380, 40]] },
+      { name: "Sora", key: "npcLilac", greeting: "The flower garden is blooming again.", route: [[-520, 160], [-700, 360], [-850, 430], [-820, 250]] },
+      { name: "Mocha", key: "npcRose", greeting: "I saw fireflies near the north trail.", route: [[-500, -420], [-680, -520], [-890, -490], [-920, -340]] },
+      { name: "Theo", key: "npcAmber", greeting: "You can see the whole valley from the east road.", route: [[600, 90], [790, 120], [920, 260], [820, 370]] },
+      { name: "Miri", key: "npcLake", greeting: "Take a breath. There's no rush here.", route: [[80, 560], [300, 660], [500, 610], [450, 450]] },
+      { name: "Bo", key: "npcLilac", greeting: "The windmill's turning faster today.", route: [[300, -500], [500, -600], [700, -520], [600, -350]] },
+    ];
+
+    this.villagers = characters.map((character, index) => {
+      const route = character.route.map(([dx, dy]) => ({ x: cx + dx, y: cy + dy }));
+      const start = route[0];
+      const container = this.add.container(start.x, start.y).setDepth(start.y);
+      const shadow = this.add.ellipse(0, 3, 26, 8, P.ink, 0.18);
+      const body = this.add.sprite(0, 2, character.key, 10).setOrigin(0.5, 1).setScale(2);
+      container.add([shadow, body]);
+      const nameTag = this.add.text(start.x, start.y - 48, character.name, {
+        fontFamily: "Plus Jakarta Sans, sans-serif",
+        fontSize: "10px",
+        color: "#49352f",
+        backgroundColor: "#f4e3c2ee",
+        padding: { x: 5, y: 3 },
+      }).setOrigin(0.5, 1).setDepth(1550).setVisible(false);
+      return {
+        ...character,
+        route,
+        waypoint: 1,
+        pauseUntil: this.time.now + index * 350,
+        speed: 42 + (index % 3) * 6,
+        container,
+        body,
+        nameTag,
+        direction: "down",
+      };
+    });
+
+    this.npcPrompt = this.add.text(0, 0, "", {
+      fontFamily: "Plus Jakarta Sans, sans-serif",
+      fontSize: "11px",
+      color: "#fff4d8",
+      backgroundColor: "#49352fee",
+      padding: { x: 7, y: 4 },
+    }).setOrigin(0.5, 1).setDepth(1551).setVisible(false);
+    this.npcDialog = this.add.text(0, 0, "", {
+      fontFamily: "Plus Jakarta Sans, sans-serif",
+      fontSize: "11px",
+      color: "#49352f",
+      backgroundColor: "#fff1d9ee",
+      padding: { x: 7, y: 4 },
+      align: "center",
+    }).setOrigin(0.5, 1).setDepth(1552).setVisible(false);
+    this.dialogUntil = 0;
+  }
+
+  _updateVillagers(time, delta) {
+    let nearest = null;
+    let nearestDistance = 112;
+    for (const villager of this.villagers) {
+      if (time >= villager.pauseUntil) {
+        const target = villager.route[villager.waypoint];
+        const dx = target.x - villager.container.x;
+        const dy = target.y - villager.container.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance < 7) {
+          villager.waypoint = (villager.waypoint + 1) % villager.route.length;
+          villager.pauseUntil = time + 650;
+          villager.body.anims.stop();
+          villager.body.setFrame(villager.direction === "up" ? 13 : villager.direction === "side" ? 16 : 10);
+        } else {
+          const vx = dx / distance, vy = dy / distance;
+          const travel = Math.min(distance, villager.speed * (delta / 1000));
+          villager.container.x += vx * travel;
+          villager.container.y += vy * travel;
+          const direction = Math.abs(vx) > Math.abs(vy) ? "side" : vy < 0 ? "up" : "down";
+          villager.body.setFlipX(direction === "side" && vx < 0);
+          if (villager.direction !== direction || !villager.body.anims.isPlaying) {
+            villager.body.play(`${villager.key}-walk-${direction}`, true);
+            villager.direction = direction;
+          }
+        }
+      }
+
+      villager.container.setDepth(villager.container.y);
+      villager.nameTag.setPosition(villager.container.x, villager.container.y - 48);
+      const playerDistance = Phaser.Math.Distance.Between(
+        this.player.x, this.player.y, villager.container.x, villager.container.y
+      );
+      if (playerDistance < nearestDistance) {
+        nearest = villager;
+        nearestDistance = playerDistance;
+      }
+    }
+
+    for (const villager of this.villagers) villager.nameTag.setVisible(villager === nearest);
+    this.nearbyVillager = nearest;
+    this.npcPrompt.setVisible(Boolean(nearest));
+    if (nearest) {
+      this.npcPrompt.setText(`E · talk to ${nearest.name}`);
+      this.npcPrompt.setPosition(this.player.x, this.player.y - 56);
+    }
+    if (time < this.dialogUntil && this.dialogVillager) {
+      this.npcDialog.setPosition(
+        this.dialogVillager.container.x,
+        this.dialogVillager.container.y - 58
+      );
+    } else {
+      this.dialogVillager = null;
+      this.npcDialog.setVisible(false);
+    }
+  }
+
+  _talkToVillager(time) {
+    const villager = this.nearbyVillager;
+    if (!villager) return;
+    this.dialogVillager = villager;
+    this.dialogUntil = time + 2600;
+    this.npcDialog.setText(villager.greeting);
+    this.npcDialog.setPosition(villager.container.x, villager.container.y - 58);
+    this.npcDialog.setVisible(true);
+  }
+
   _fireflies() {
     this.flies = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 32; i++) {
       const f = this.add.circle(
-        this.islandCX + Phaser.Math.Between(-590, 590),
-        this.islandCY + Phaser.Math.Between(-370, 370),
+        this.islandCX + Phaser.Math.Between(-this.islandRX * 0.78, this.islandRX * 0.78),
+        this.islandCY + Phaser.Math.Between(-this.islandRY * 0.76, this.islandRY * 0.76),
         2.4, P.glow, 0.9
       ).setDepth(1450).setBlendMode(Phaser.BlendModes.ADD);
       f.baseX = f.x; f.baseY = f.y;
@@ -514,9 +703,9 @@ export class TownScene extends Phaser.Scene {
   _fog() {
     const g = this.add.graphics().setDepth(1400);
     g.fillStyle(P.fog, 0.14);
-    g.fillEllipse(WORLD.w / 2, WORLD.h / 2 + 448, WORLD.w - 280, 308);
-    g.fillEllipse(WORLD.w / 2 - 532, WORLD.h / 2 - 448, 588, 182);
-    g.fillEllipse(WORLD.w / 2 + 588, WORLD.h / 2 - 392, 532, 168);
+    g.fillEllipse(this.islandCX, this.islandCY + this.islandRY * 0.42, WORLD.w - 360, 340);
+    g.fillEllipse(this.islandCX - this.islandRX * 0.46, this.islandCY - this.islandRY * 0.42, 640, 210);
+    g.fillEllipse(this.islandCX + this.islandRX * 0.46, this.islandCY - this.islandRY * 0.36, 600, 190);
   }
 
   _wireFocus() {
@@ -572,6 +761,7 @@ export class TownScene extends Phaser.Scene {
     if (Math.abs(p.x - mid.x) > 280 || Math.abs(p.y - mid.y) > 220) {
       this.cameras.main.centerOn(p.x, p.y);
     }
+    this._updateVillagers(time, delta);
     if (this.cafeDoor) {
       const nearCafe = Phaser.Math.Distance.Between(p.x, p.y, this.cafeDoor.x, this.cafeDoor.y) < 40
         && this.time.now > this.cafeLockUntil;
@@ -580,6 +770,9 @@ export class TownScene extends Phaser.Scene {
         this.scene.start("cafe");
         return;
       }
+    }
+    if (this.nearbyVillager && Phaser.Input.Keyboard.JustDown(this.keyE)) {
+      this._talkToVillager(time);
     }
     for (const f of this.flies) {
       f.x = f.baseX + Math.sin(time / 1400 + f.seed) * 26;

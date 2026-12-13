@@ -232,7 +232,7 @@ function banner(color, light) {
   `);
 }
 
-function playerSheet() {
+function playerSheet({ shirt = null, hairColor = "#583d36", skin = "#edc9a6" } = {}) {
   let frames = "";
   for (let row = 0; row < 6; row++) {
     for (let col = 0; col < 3; col++) {
@@ -240,14 +240,14 @@ function playerSheet() {
       const back = row === 4;
       const side = row === 5;
       const step = col === 0 ? -2 : col === 2 ? 2 : 0;
-      const hair = back ? "#704a3b" : "#583d36";
+      const hair = back ? "#704a3b" : hairColor;
       frames += `
         <g transform="translate(${x} ${y})">
           <ellipse cx="16" cy="29" rx="9" ry="2" fill="#405650" opacity=".28"/>
           <path d="M10 ${side ? 23 : 22}h5v7h-5zm8 0h5v7h-5z" fill="#59443d"/>
-          <path d="M9 15h14v9H9z" fill="${row % 2 ? "#79a9a2" : "#d88768"}" stroke="#49352f" stroke-width="1"/>
+          <path d="M9 15h14v9H9z" fill="${shirt || (row % 2 ? "#79a9a2" : "#d88768")}" stroke="#49352f" stroke-width="1"/>
           <path d="M7 16h4v8H7zm14 0h4v8h-4z" fill="#e8d0ad"/>
-          <path d="M10 7h13v9H10z" fill="#edc9a6" stroke="#49352f" stroke-width="1"/>
+          <path d="M10 7h13v9H10z" fill="${skin}" stroke="#49352f" stroke-width="1"/>
           <path d="M9 7h15v5H9z" fill="${hair}"/>
           <path d="M9 9h4v8H9z" fill="${hair}"/>
           ${back ? "" : side
@@ -285,6 +285,10 @@ function cafe() {
 
 const assets = {
   "player.svg": playerSheet(),
+  "npc-rose.svg": playerSheet({ shirt: "#d88778", hairColor: "#78533e", skin: "#edc9a6" }),
+  "npc-amber.svg": playerSheet({ shirt: "#d5a755", hairColor: "#493936", skin: "#d9a780" }),
+  "npc-lake.svg": playerSheet({ shirt: "#7395ad", hairColor: "#5b4135", skin: "#f0d2b0" }),
+  "npc-lilac.svg": playerSheet({ shirt: "#9586b4", hairColor: "#865f46", skin: "#e9c2a3" }),
   "cafe.svg": cafe(),
   "tree-round.svg": tree(),
   "tree-blossom.svg": tree({ leaves: "#739d70", light: "#adc68b", fruit: "#eaa9b0", width: 80, height: 96 }),
