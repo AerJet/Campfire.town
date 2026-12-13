@@ -1,4 +1,4 @@
-import { PALETTE as P, WORLD, PLAYER_SPEED, CAFE } from "../config.js";
+import { PALETTE as P, WORLD, PLAYER_SPEED, CAFE, ASSET_V } from "../config.js";
 import { Multiplayer } from "../systems/multiplayer.js";
 import { makeFlameTex, makeFoamTex, ensurePlayerAnims } from "../pixel.js";
 
@@ -24,15 +24,16 @@ export class TownScene extends Phaser.Scene {
   init(data) { this.spawnAt = data && data.x != null ? data : null; }
 
   preload() {
-    this.load.image("cafeFront", "assets/sprites/cafe-front.png");
-    this.load.spritesheet("player1", "assets/sprites/player-1-walk.png", { frameWidth: 32, frameHeight: 32 });
-    this.load.spritesheet("streetTiles", "assets/tiles/town-street-lite.png", { frameWidth: 16, frameHeight: 16 });
-    this.load.spritesheet("pathTiles", "assets/tiles/tile-stone.png", { frameWidth: 32, frameHeight: 32 });
+    const v = `?v=${ASSET_V}`;
+    this.load.image("cafeFront", `assets/sprites/cafe-front.png${v}`);
+    this.load.spritesheet("player1", `assets/sprites/player-1-walk.png${v}`, { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet("streetTiles", `assets/tiles/town-street-lite.png${v}`, { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet("pathTiles", `assets/tiles/tile-stone.png${v}`, { frameWidth: 32, frameHeight: 32 });
     for (const t of ["tree-big", "tree-white", "tree-bushy", "tree-tall", "tree-pine", "mush-red", "mush-small"]) {
-      this.load.image(t, `assets/sprites/trees/${t}.png`);
+      this.load.image(t, `assets/sprites/trees/${t}.png${v}`);
     }
     for (const t of ["house-red", "house-blue", "house-stilt", "house-green", "house-thatch", "windmill", "stall-red", "stall-blue", "well", "stone-tower", "gazebo", "stone-arch", "fence-long", "fence-short", "fence-gate", "lamppost", "lamppost2", "signpost", "banner-blue", "banner-red", "rock-big", "rock-small", "bush", "bush-flowers", "signpost-rpg", "chest", "crystal-blue", "crystal-purple"]) {
-      this.load.image(t, `assets/sprites/town/${t}.png`);
+      this.load.image(t, `assets/sprites/town/${t}.png${v}`);
     }
   }
 
@@ -77,6 +78,8 @@ export class TownScene extends Phaser.Scene {
       this.target = { x: ptr.worldX, y: ptr.worldY };
     });
     this.clickMarker = this.add.circle(0, 0, 6, P.glow, 0.5).setVisible(false).setDepth(1300);
+    const loading = document.getElementById("bootLoading");
+    if (loading) loading.remove();
   }
 
   _buildTiles() {

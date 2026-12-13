@@ -1,4 +1,4 @@
-import { PALETTE as P, PLAYER_SPEED, CAFE } from "../config.js";
+import { PALETTE as P, PLAYER_SPEED, CAFE, ASSET_V } from "../config.js";
 import { ensurePlayerAnims } from "../pixel.js";
 
 const SIDE_FACES_RIGHT = true; // user sheet row 5 faces right natively
@@ -21,8 +21,9 @@ export class CafeScene extends Phaser.Scene {
   constructor() { super("cafe"); }
 
   preload() {
-    this.load.spritesheet("player1", "assets/sprites/player-1-walk.png", { frameWidth: 32, frameHeight: 32 });
-    this.load.spritesheet("streetTiles", "assets/tiles/town-street-lite.png", { frameWidth: 16, frameHeight: 16 });
+    const v = `?v=${ASSET_V}`;
+    this.load.spritesheet("player1", `assets/sprites/player-1-walk.png${v}`, { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet("streetTiles", `assets/tiles/town-street-lite.png${v}`, { frameWidth: 16, frameHeight: 16 });
   }
 
   create() {
