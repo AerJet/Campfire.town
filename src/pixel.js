@@ -42,32 +42,6 @@ export function ensurePlayerAnims(scene) {
   }
 }
 
-// Blocky leafy tree (green or blossom), 48x68 canvas.
-export function makeTreeTex(scene, key, blossom) {
-  const leaf = blossom ? P.blossom : P.grass;
-  const leafHi = blossom ? 0xf2bcc9 : P.grassHi;
-  const leafLo = blossom ? 0xc9859a : P.grassLo;
-  canvasTex(scene, key, 48, 68, (ctx) => {
-    ctx.fillStyle = hex(P.wood); ctx.fillRect(21, 42, 6, 22);          // trunk
-    ctx.fillStyle = hex(0x6a4936); ctx.fillRect(25, 42, 2, 22);        // trunk shade
-    ctx.fillStyle = hex(leaf);                                          // canopy blob (blocky rows)
-    ctx.fillRect(18, 2, 12, 8);
-    ctx.fillRect(12, 8, 24, 10);
-    ctx.fillRect(6, 16, 36, 14);
-    ctx.fillRect(4, 28, 40, 10);
-    ctx.fillRect(8, 38, 32, 8);
-    ctx.fillRect(14, 44, 20, 4);
-    ctx.fillStyle = hex(leafLo);                                        // lower shade
-    ctx.fillRect(6, 32, 14, 8); ctx.fillRect(10, 40, 14, 6); ctx.fillRect(14, 44, 10, 4);
-    ctx.fillStyle = hex(leafHi);                                        // top highlight
-    ctx.fillRect(18, 2, 10, 4); ctx.fillRect(12, 8, 10, 4); ctx.fillRect(30, 18, 8, 4);
-    if (blossom) {
-      ctx.fillStyle = hex(0xf5efe6);
-      ctx.fillRect(12, 12, 2, 2); ctx.fillRect(30, 26, 2, 2); ctx.fillRect(18, 36, 2, 2);
-    }
-  });
-}
-
 // Chunky bonfire flame, 20x28 canvas.
 export function makeFlameTex(scene, key) {
   canvasTex(scene, key, 20, 28, (ctx) => {

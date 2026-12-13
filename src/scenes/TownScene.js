@@ -1,6 +1,6 @@
 import { PALETTE as P, WORLD, PLAYER_SPEED, CAFE } from "../config.js";
 import { Multiplayer } from "../systems/multiplayer.js";
-import { makeTreeTex, makeFlameTex, makeFoamTex, ensurePlayerAnims } from "../pixel.js";
+import { makeFlameTex, makeFoamTex, ensurePlayerAnims } from "../pixel.js";
 
 // which way the user's side-facing walk row points (verified in-game)
 const SIDE_FACES_RIGHT = true; // user sheet row 5 faces right natively
@@ -27,6 +27,9 @@ export class TownScene extends Phaser.Scene {
     this.load.image("cafeFront", "assets/sprites/cafe-front.png");
     this.load.spritesheet("player1", "assets/sprites/player-1-walk.png", { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet("streetTiles", "assets/tiles/town-street-lite.png", { frameWidth: 16, frameHeight: 16 });
+    for (const t of ["tree-big", "tree-white", "tree-bushy", "tree-tall", "tree-pine", "mush-red", "mush-small"]) {
+      this.load.image(t, `assets/sprites/trees/${t}.png`);
+    }
   }
 
   create() {
@@ -35,8 +38,6 @@ export class TownScene extends Phaser.Scene {
     this.islandRX = (WORLD.w - 360) / 2;
     this.islandRY = (WORLD.h - 360) / 2;
 
-    makeTreeTex(this, "tree_green", false);
-    makeTreeTex(this, "tree_blossom", true);
     makeFlameTex(this, "f_flame");
     makeFoamTex(this, "t_foam");
     ensurePlayerAnims(this);
@@ -155,8 +156,9 @@ export class TownScene extends Phaser.Scene {
 
   _paths() {
     const cx = this.islandCX, cy = this.islandCY;
-    const bPath = this.add.blitter(0, 0, "streetTiles").setDepth(2);   // road frames
-    const bCobble = this.add.blitter(0, 0, "streetTiles").setDepth(2); // sidewalk frames
+    // lofi.town-style pale pavement everywhere — no dark asphalt tiles
+    const bPath = this.add.blitter(0, 0, "streetTiles").setDepth(2);
+    const bCobble = this.add.blitter(0, 0, "streetTiles").setDepth(2);
     const used = new Set();
     const stamp = (x, y, rad, blit, frames) => {
       const tx = Math.floor(x / T), ty = Math.floor(y / T);
@@ -181,15 +183,16 @@ export class TownScene extends Phaser.Scene {
         }
       }
     };
+    const PAVE = [6, 6, 6, 7, 8, 15, 16];
     for (let a = 0; a < 360; a += 4) {
       const rad = (Math.PI / 180) * a;
-      stamp(cx + Math.cos(rad) * 62, cy + Math.sin(rad) * 44, 2.1, bCobble, [6, 6, 6, 7, 8, 15, 16]);
+      stamp(cx + Math.cos(rad) * 62, cy + Math.sin(rad) * 44, 2.3, bCobble, PAVE);
     }
-    const ROAD = [0, 0, 0, 2, 3, 4, 5]; // mostly plain asphalt, occasional manhole/markings
-    walk([{ x: cx, y: cy }, { x: cx - 180, y: cy - 40 }, { x: cx - 330, y: cy - 140 }], 1.5, bPath, ROAD);
-    walk([{ x: cx, y: cy }, { x: cx + 170, y: cy - 30 }, { x: cx + 320, y: cy - 160 }], 1.5, bPath, ROAD);
-    walk([{ x: cx, y: cy }, { x: cx + 60, y: cy + 140 }, { x: cx + 40, y: cy + 260 }], 1.4, bPath, ROAD);
-    walk([{ x: cx - 100, y: cy }, { x: cx - 60, y: cy + 200 }, { x: cx + 200, y: cy + 250 }], 1.4, bPath, ROAD);
+    walk([{ x: cx, y: cy }, { x: cx - 180, y: cy - 40 }, { x: cx - 330, y: cy - 140 }], 1.8, bPath, PAVE);
+    walk([{ x: cx, y: cy }, { x: cx + 170, y: cy - 30 }, { x: cx + 320, y: cy - 160 }], 1.8, bPath, PAVE);
+    walk([{ x: cx, y: cy }, { x: cx + 60, y: cy + 140 }, { x: cx + 40, y: cy + 260 }], 1.7, bPath, PAVE);
+    walk([{ x: cx - 100, y: cy }, { x: cx - 60, y: cy + 200 }, { x: cx + 200, y: cy + 250 }], 1.7, bPath, PAVE);
+    walk([{ x: cx + 130, y: cy - 60 }, { x: cx + 220, y: cy - 120 }, { x: cx + 250, y: cy - 160 }], 1.4, bPath, PAVE);
   }
 
   _fire() {
@@ -330,15 +333,15 @@ export class TownScene extends Phaser.Scene {
     g.add(shadow);
     const art = this.add.image(0, 0, "cafeFront").setOrigin(0.5, 1).setScale(2);
     g.add(art);
-    const doorX = x; // door is centered in the artwork
+    const doorX = x - 42; // arched door sits ~37% from the left of the artwork
     const mat = this.add.graphics().setDepth(y);
     mat.fillStyle(P.cobbleHi, 0.7);
-    mat.fillEllipse(doorX, y + 12, 48, 12);
+    mat.fillEllipse(doorX, y + 6, 44, 11);
     this._cafeTable(x - 190, y + 46);
     this._cafeTable(x + 186, y + 42);
-    this.cafeDoor = { x: doorX, y: y + 2 };
+    this.cafeDoor = { x: doorX, y: y - 6 };
     this.cafeLockUntil = this.time.now + 800;
-    this.cafePrompt = this.add.text(x, y - 346, "press E to enter the caf\u00e9", {
+    this.cafePrompt = this.add.text(x, y - 262, "press E to enter the caf\u00e9", {
       fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "11px", color: "#f5efe6",
       backgroundColor: "#2a221dd9", padding: { x: 8, y: 4 },
     }).setOrigin(0.5).setDepth(1500).setVisible(false);
@@ -364,26 +367,38 @@ export class TownScene extends Phaser.Scene {
     }
   }
 
-  _tree(x, y, s, blossom) {
+  _tree(x, y, kind = "tree-big", s = 1) {
     const g = this.add.container(x, y).setDepth(y);
     const shadow = this.add.graphics();
     shadow.fillStyle(P.ink, 0.15);
-    shadow.fillEllipse(q(4 * s), q(4 * s), q(44 * s), q(14 * s));
+    shadow.fillEllipse(q(4 * s), q(4 * s), q(40 * s), q(13 * s));
     g.add(shadow);
-    const img = this.add.image(0, 2, blossom ? "tree_blossom" : "tree_green")
-      .setOrigin(0.5, 1).setScale(s);
+    const img = this.add.image(0, 2, kind).setOrigin(0.5, 1).setScale(s);
     g.add(img);
+    return g;
   }
 
   _nature() {
     const cx = this.islandCX, cy = this.islandCY;
-    this._tree(cx - 480, cy + 120, 1, false);
-    this._tree(cx + 470, cy + 60, 0.85, false);
-    this._tree(cx - 420, cy - 220, 0.9, false);
-    this._tree(cx + 430, cy + 180, 1.1, false);
-    this._tree(cx - 160, cy + 240, 0.8, false);
-    this._tree(cx - 380, cy - 60, 1, true);
-    this._tree(cx + 300, cy + 180, 0.9, true);
+    // trees lining the streets and dotted around the island (user's tree sprites)
+    this._tree(cx - 330, cy - 200, "tree-big");      // NW by the tower street
+    this._tree(cx - 430, cy - 60, "tree-bushy");
+    this._tree(cx - 240, cy + 60, "tree-pine");
+    this._tree(cx - 470, cy + 150, "tree-big");
+    this._tree(cx + 250, cy + 80, "tree-bushy");
+    this._tree(cx + 380, cy - 40, "tree-tall");
+    this._tree(cx + 460, cy + 120, "tree-big");
+    this._tree(cx + 300, cy + 240, "tree-pine");
+    this._tree(cx - 160, cy + 250, "tree-tall");
+    this._tree(cx + 120, cy + 320, "tree-bushy");
+    this._tree(cx - 420, cy + 300, "tree-pine");
+    this._tree(cx + 430, cy + 320, "tree-white");
+    this._tree(cx - 300, cy - 280, "tree-white");
+    this._tree(cx + 180, cy - 280, "tree-bushy");
+    // little mushrooms near the plaza
+    for (const [mx, my, m] of [[cx - 130, cy + 40, "mush-red"], [cx + 145, cy + 55, "mush-small"], [cx - 90, cy - 95, "mush-small"]]) {
+      this.add.image(mx, my, m).setOrigin(0.5, 1).setScale(0.5).setDepth(my);
+    }
   }
 
   _fireflies() {
