@@ -8,6 +8,43 @@ const SIDE_FACES_RIGHT = true; // user sheet row 5 faces right natively
 const T = 16;
 const q = (v) => Math.round(v / 2) * 2;
 const hex = (n) => "#" + n.toString(16).padStart(6, "0");
+const TOWN_ASSETS = {
+  "tree-big": "tree-round.svg",
+  "tree-white": "tree-blossom.svg",
+  "tree-bushy": "tree-round.svg",
+  "tree-tall": "tree-autumn.svg",
+  "tree-pine": "tree-pine.svg",
+  "mush-red": "mushrooms.svg",
+  "mush-small": "mushrooms.svg",
+  "house-red": "house-rose.svg",
+  "house-blue": "house-sky.svg",
+  "house-stilt": "house-stilt.svg",
+  "house-green": "house-sage.svg",
+  "house-thatch": "house-thatch.svg",
+  windmill: "windmill.svg",
+  "stall-red": "stall-berry.svg",
+  "stall-blue": "stall-lake.svg",
+  well: "well.svg",
+  "stone-tower": "tower.svg",
+  gazebo: "gazebo.svg",
+  "stone-arch": "arch.svg",
+  "fence-long": "fence.svg",
+  "fence-short": "fence.svg",
+  "fence-gate": "gate.svg",
+  lamppost: "lamp.svg",
+  lamppost2: "lamp.svg",
+  signpost: "sign.svg",
+  "banner-blue": "banner-blue.svg",
+  "banner-red": "banner-red.svg",
+  "rock-big": "rock.svg",
+  "rock-small": "rock.svg",
+  bush: "shrub.svg",
+  "bush-flowers": "shrub-flowers.svg",
+  "signpost-rpg": "sign.svg",
+  chest: "chest.svg",
+  "crystal-blue": "crystal-blue.svg",
+  "crystal-purple": "crystal-violet.svg",
+};
 
 function mulberry32(a) {
   return function () {
@@ -25,15 +62,10 @@ export class TownScene extends Phaser.Scene {
 
   preload() {
     const v = `?v=${ASSET_V}`;
-    this.load.image("cafeFront", `assets/sprites/cafe-front.png${v}`);
-    this.load.spritesheet("player1", `assets/sprites/player-1-walk.png${v}`, { frameWidth: 32, frameHeight: 32 });
-    this.load.spritesheet("streetTiles", `assets/tiles/town-street-lite.png${v}`, { frameWidth: 16, frameHeight: 16 });
-    this.load.spritesheet("pathTiles", `assets/tiles/tile-stone.png${v}`, { frameWidth: 32, frameHeight: 32 });
-    for (const t of ["tree-big", "tree-white", "tree-bushy", "tree-tall", "tree-pine", "mush-red", "mush-small"]) {
-      this.load.image(t, `assets/sprites/trees/${t}.png${v}`);
-    }
-    for (const t of ["house-red", "house-blue", "house-stilt", "house-green", "house-thatch", "windmill", "stall-red", "stall-blue", "well", "stone-tower", "gazebo", "stone-arch", "fence-long", "fence-short", "fence-gate", "lamppost", "lamppost2", "signpost", "banner-blue", "banner-red", "rock-big", "rock-small", "bush", "bush-flowers", "signpost-rpg", "chest", "crystal-blue", "crystal-purple"]) {
-      this.load.image(t, `assets/sprites/town/${t}.png${v}`);
+    this.load.image("cafeFront", `assets/sprites/lofi/cafe.svg${v}`);
+    this.load.spritesheet("player1", `assets/sprites/lofi/player.svg${v}`, { frameWidth: 32, frameHeight: 32 });
+    for (const [key, file] of Object.entries(TOWN_ASSETS)) {
+      this.load.image(key, `assets/sprites/lofi/${file}${v}`);
     }
   }
 
@@ -47,9 +79,8 @@ export class TownScene extends Phaser.Scene {
     makeFoamTex(this, "t_foam");
     ensurePlayerAnims(this);
     this.zoomTarget = WORLD.zoom;
-    // user tileset frames: 9/10/11 grass, 12/13/14 flowers, 6/7/8/15/16 sidewalk, 0/2/3/4/5 road
-    this.GRASS_FRAMES = [9, 10, 11];
-    this.FLOWER_FRAMES = [12, 13, 14];
+    this.GRASS_FRAMES = [0];
+    this.FLOWER_FRAMES = [0];
 
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
     this.cameras.main.setBackgroundColor(P.waterDeep);
@@ -102,10 +133,34 @@ export class TownScene extends Phaser.Scene {
       ctx.fillRect(2, 4, 4, 1); ctx.fillRect(3, 5, 2, 1);
       ctx.fillRect(10, 11, 4, 1); ctx.fillRect(11, 12, 2, 1);
     });
+    mk("t_grass", (ctx) => {
+      ctx.fillStyle = hex(P.grass); ctx.fillRect(0, 0, T, T);
+      speckle(ctx, P.grassLo, 10, 77);
+      speckle(ctx, P.grassHi, 6, 79);
+    });
+    mk("t_flowers", (ctx) => {
+      ctx.fillStyle = hex(P.grass); ctx.fillRect(0, 0, T, T);
+      speckle(ctx, P.grassLo, 7, 81);
+      ctx.fillStyle = hex(P.blossom);
+      ctx.fillRect(3, 4, 2, 2); ctx.fillRect(11, 11, 2, 2);
+      ctx.fillStyle = hex(P.glow);
+      ctx.fillRect(4, 4, 1, 1); ctx.fillRect(12, 11, 1, 1);
+    });
     mk("t_sand", (ctx) => {
       ctx.fillStyle = hex(P.sand); ctx.fillRect(0, 0, T, T);
       speckle(ctx, P.sandHi, 7, 55);
       speckle(ctx, P.sandLo, 5, 66);
+    });
+    mk("t_path", (ctx) => {
+      ctx.fillStyle = hex(P.pathShadow); ctx.fillRect(0, 0, T, T);
+      const stones = [
+        [1, 1, 6, 5], [8, 0, 7, 6], [0, 7, 7, 7],
+        [9, 8, 6, 6], [3, 10, 5, 6],
+      ];
+      for (const [x, y, w, h] of stones) {
+        ctx.fillStyle = hex(P.cobble); ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = hex(P.cobbleHi); ctx.fillRect(x + 1, y + 1, Math.max(1, w - 2), 1);
+      }
     });
   }
 
@@ -118,9 +173,9 @@ export class TownScene extends Phaser.Scene {
     const rx = this.islandRX, ry = this.islandRY;
     const cols = Math.ceil(WORLD.w / T), rows = Math.ceil(WORLD.h / T);
     const rnd = mulberry32(77);
-    this.bGrass = this.add.blitter(0, 0, "streetTiles").setDepth(1); // grass frames 9/10/11
+    this.bGrass = this.add.blitter(0, 0, "t_grass").setDepth(1);
     this.bSand = this.add.blitter(0, 0, "t_sand").setDepth(1);
-    this.bFlower = this.add.blitter(0, 0, "streetTiles").setDepth(3); // flower frames 12/13/14
+    this.bFlower = this.add.blitter(0, 0, "t_flowers").setDepth(3);
 
     const blobs = [];
     for (let i = 0; i < 26; i++) blobs.push({ x: rnd() * 1.6 - 0.8, y: rnd() * 1.6 - 0.8, r: 0.05 + rnd() * 0.09 });
@@ -163,11 +218,11 @@ export class TownScene extends Phaser.Scene {
 
   _paths() {
     const cx = this.islandCX, cy = this.islandCY;
-    // lofi.town-style pale stone streets, cut from the user's RPG terrain sheet
-    const bPath = this.add.blitter(0, 0, "pathTiles").setDepth(2);
+    // Fine-grained cobblestone streets keep the paths readable at the town zoom.
+    const bPath = this.add.blitter(0, 0, "t_path").setDepth(2);
     const used = new Set();
     const stamp = (x, y, rad) => {
-      const tx = Math.floor(x / 32), ty = Math.floor(y / 32);
+      const tx = Math.floor(x / T), ty = Math.floor(y / T);
       const r2 = rad * rad;
       for (let ox = -Math.ceil(rad); ox <= rad; ox++) {
         for (let oy = -Math.ceil(rad); oy <= rad; oy++) {
@@ -175,7 +230,7 @@ export class TownScene extends Phaser.Scene {
           const k = (tx + ox) + "," + (ty + oy);
           if (used.has(k)) continue;
           used.add(k);
-          bPath.create((tx + ox) * 32, (ty + oy) * 32, 0);
+          bPath.create((tx + ox) * T, (ty + oy) * T, 0);
         }
       }
     };
@@ -429,7 +484,7 @@ export class TownScene extends Phaser.Scene {
       this.cameras.main.centerOn(this.player.x, this.player.y);
     });
     this.input.on("wheel", (pointer, over, dx, dy) => {
-      this.zoomTarget = Phaser.Math.Clamp(this.zoomTarget + (dy > 0 ? -1 : 1), 2, 4);
+      this.zoomTarget = Phaser.Math.Clamp(this.zoomTarget + (dy > 0 ? -1 : 1), 1, 3);
     });
 
     this.mp = new Multiplayer(this);

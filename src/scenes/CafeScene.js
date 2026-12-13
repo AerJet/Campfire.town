@@ -22,8 +22,7 @@ export class CafeScene extends Phaser.Scene {
 
   preload() {
     const v = `?v=${ASSET_V}`;
-    this.load.spritesheet("player1", `assets/sprites/player-1-walk.png${v}`, { frameWidth: 32, frameHeight: 32 });
-    this.load.spritesheet("streetTiles", `assets/tiles/town-street-lite.png${v}`, { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet("player1", `assets/sprites/lofi/player.svg${v}`, { frameWidth: 32, frameHeight: 32 });
   }
 
   create() {
@@ -50,17 +49,23 @@ export class CafeScene extends Phaser.Scene {
   }
 
   _buildTiles() {
-    // (procedural floor texture no longer needed — the floor uses the user's tiles)
+    if (this.textures.exists("cafeFloor")) this.textures.remove("cafeFloor");
+    const texture = this.textures.createCanvas("cafeFloor", 16, 16);
+    const ctx = texture.getContext();
+    ctx.fillStyle = "#c8a47a"; ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = "#ddbc8b";
+    ctx.fillRect(1, 1, 6, 6); ctx.fillRect(9, 1, 6, 6);
+    ctx.fillRect(5, 9, 6, 6);
+    ctx.fillStyle = "#b98e68";
+    ctx.fillRect(8, 0, 1, 8); ctx.fillRect(0, 8, 5, 1); ctx.fillRect(12, 8, 4, 1);
+    texture.refresh();
   }
 
   _floor() {
-    // café floor tiled from the user's town-street tileset (pale check tiles)
-    const FLOOR = [6, 7, 8, 15, 16];
-    const bFloor = this.add.blitter(0, 0, "streetTiles").setDepth(1);
-    const rnd = mulberry32(9);
+    const bFloor = this.add.blitter(0, 0, "cafeFloor").setDepth(1);
     for (let ty = 0; ty < Math.ceil(372 / 16); ty++) {
       for (let tx = 0; tx < Math.ceil(IW / 16); tx++) {
-        bFloor.create(tx * 16, ty * 16, FLOOR[(rnd() * FLOOR.length) | 0]);
+        bFloor.create(tx * 16, ty * 16);
       }
     }
     const rug = this.add.graphics().setDepth(2);

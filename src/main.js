@@ -7,7 +7,9 @@ import { AudioSystem } from "./systems/audio.js";
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   pixelArt: true,
+  antialias: false,
   roundPixels: true,
+  resolution: window.devicePixelRatio || 1,
   parent: "game",
   width: window.innerWidth,
   height: window.innerHeight,
