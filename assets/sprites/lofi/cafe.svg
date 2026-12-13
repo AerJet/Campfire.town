@@ -2,8 +2,12 @@
     <ellipse cx="80" cy="121" rx="75" ry="6" fill="#314b48" opacity=".2"/>
     <path d="M12 47h136v66H12z" fill="#eed9b7" stroke="#49352f" stroke-width="2" stroke-linejoin="round"/>
     <path d="M6 48 20 13h120l14 35v11H6z" fill="#c86458" stroke="#49352f" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M17 38h126M21 29h117M25 20h109" stroke="#f19a77" stroke-width="3"/>
-    <path d="M32 14v36m28-37v36m28-36v36m28-36v36" stroke="#a64f4d" stroke-width="3"/>
+    <path d="M7 48 52 5l44 43v13H7z" fill="#b9564c" stroke="#49352f" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M15 47 52 13l35 34H15z" fill="#d97859"/>
+    <path d="M22 43 52 16l29 28H22z" fill="none" stroke="#f2a06e" stroke-width="3"/>
+    <path d="M97 47 116 20h25l13 27v14H97z" fill="#d58a55" stroke="#49352f" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M103 44h43m-38-8h32m-26-8h20" stroke="#f0bd73" stroke-width="3"/>
+    <path d="M35 28h36M27 37h53M112 25v34m17-35v35" stroke="#b65c4e" stroke-width="3"/>
     <path d="M18 67h30v30H18zM112 67h30v30h-30z" fill="#82aaa3" stroke="#49352f" stroke-width="2" stroke-linejoin="round"/>
     <path d="M24 73h18v18H24zm94 0h18v18h-18z" fill="#f4cf87"/>
     <path d="M33 67v30m94-30v30M18 82h30m64 0h30" stroke="#f2e3c5" stroke-width="2"/>

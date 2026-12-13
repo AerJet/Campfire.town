@@ -265,8 +265,12 @@ function cafe() {
     <ellipse cx="80" cy="121" rx="75" ry="6" fill="#314b48" opacity=".2"/>
     <path d="M12 47h136v66H12z" fill="#eed9b7" ${outline}/>
     <path d="M6 48 20 13h120l14 35v11H6z" fill="#c86458" ${outline}/>
-    <path d="M17 38h126M21 29h117M25 20h109" stroke="#f19a77" stroke-width="3"/>
-    <path d="M32 14v36m28-37v36m28-36v36m28-36v36" stroke="#a64f4d" stroke-width="3"/>
+    <path d="M7 48 52 5l44 43v13H7z" fill="#b9564c" ${outline}/>
+    <path d="M15 47 52 13l35 34H15z" fill="#d97859"/>
+    <path d="M22 43 52 16l29 28H22z" fill="none" stroke="#f2a06e" stroke-width="3"/>
+    <path d="M97 47 116 20h25l13 27v14H97z" fill="#d58a55" ${outline}/>
+    <path d="M103 44h43m-38-8h32m-26-8h20" stroke="#f0bd73" stroke-width="3"/>
+    <path d="M35 28h36M27 37h53M112 25v34m17-35v35" stroke="#b65c4e" stroke-width="3"/>
     <path d="M18 67h30v30H18zM112 67h30v30h-30z" fill="#82aaa3" ${outline}/>
     <path d="M24 73h18v18H24zm94 0h18v18h-18z" fill="#f4cf87"/>
     <path d="M33 67v30m94-30v30M18 82h30m64 0h30" stroke="#f2e3c5" stroke-width="2"/>
@@ -291,8 +295,10 @@ const assets = {
   "npc-lilac.svg": playerSheet({ shirt: "#9586b4", hairColor: "#865f46", skin: "#e9c2a3" }),
   "cafe.svg": cafe(),
   "tree-round.svg": tree(),
-  "tree-blossom.svg": tree({ leaves: "#739d70", light: "#adc68b", fruit: "#eaa9b0", width: 80, height: 96 }),
-  "tree-autumn.svg": tree({ leaves: "#668f69", light: "#a7bd79", fruit: "#e7a36f", width: 80, height: 104 }),
+  "tree-blossom.svg": tree({ leaves: "#c9845f", light: "#e7ad78", fruit: "#f0d08a", width: 80, height: 96 }),
+  "tree-autumn.svg": tree({ leaves: "#c18a49", light: "#e3bd68", fruit: "#f0d08a", width: 80, height: 104 }),
+  "tree-gold.svg": tree({ leaves: "#c99a45", light: "#ead277", fruit: "#f5df9a", width: 88, height: 100 }),
+  "tree-rust.svg": tree({ leaves: "#b97050", light: "#d89663", fruit: "#efc17d", width: 84, height: 98 }),
   "tree-pine.svg": pine(),
   "house-rose.svg": cottage({ roof: "#d97865", wall: "#f0d6b7", door: "#9b6048" }),
   "house-sky.svg": cottage({ roof: "#668a9e", wall: "#ead9be", door: "#936347" }),
