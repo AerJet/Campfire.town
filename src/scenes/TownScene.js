@@ -111,6 +111,7 @@ export class TownScene extends Phaser.Scene {
     this._player();
     this._villagers();
     this._fog();
+    this._hotspots();
     this._wireFocus();
 
     this.keys = this.input.keyboard.addKeys("W,A,S,D,UP,LEFT,DOWN,RIGHT");
@@ -658,7 +659,7 @@ export class TownScene extends Phaser.Scene {
       this.cameras.main.centerOn(this.player.x, this.player.y);
     });
     this.input.on("wheel", (pointer, over, dx, dy) => {
-      this.zoomTarget = Phaser.Math.Clamp(this.zoomTarget + (dy > 0 ? -1 : 1), 1, 3);
+      this.zoomTarget = Phaser.Math.Clamp(this.zoomTarget + (dy > 0 ? -1 : 1), 2, 5);
     });
 
     this.mp = new Multiplayer(this);
@@ -691,6 +692,73 @@ export class TownScene extends Phaser.Scene {
     g.fillEllipse(this.islandCX, this.islandCY + this.islandRY * 0.42, WORLD.w - 360, 340);
     g.fillEllipse(this.islandCX - this.islandRX * 0.46, this.islandCY - this.islandRY * 0.42, 640, 210);
     g.fillEllipse(this.islandCX + this.islandRX * 0.46, this.islandCY - this.islandRY * 0.36, 600, 190);
+  }
+
+  // --- interactive spots: walk up and press E -------------------------------
+  _hotspots() {
+    const cx = this.islandCX, cy = this.islandCY;
+    this.chestOpened = false;
+    this.spotPrompt = this.add.text(0, 0, "", {
+      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "11px", color: "#f5efe6",
+      backgroundColor: "#2a221dd9", padding: { x: 8, y: 4 },
+    }).setOrigin(0.5).setDepth(1500).setVisible(false);
+    this.toast = this.add.text(0, 0, "", {
+      fontFamily: "Plus Jakarta Sans, sans-serif", fontSize: "13px", color: "#f5efe6",
+      backgroundColor: "#2a221dcc", padding: { x: 12, y: 7 },
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(2000).setVisible(false);
+    this.toastTween = null;
+    this.hotspots = [
+      // anchored to the actual object positions in _buildings() / _props()
+      { x: cx + 1080, y: cy + 650, py: -130, r: 48, label: "press E to make a wish",
+        act: () => { this._sparkle(cx + 1080, cy + 630); this._say("you toss a coin... the water shimmers \u2728"); } },
+      { x: cx, y: cy + 390, py: -120, r: 52, label: "press E to warm up by the fire",
+        act: () => {
+          this.glow.setScale(1.4);
+          this.tweens.add({ targets: this.glow, scale: 1, duration: 1200, ease: "Cubic.easeOut" });
+          this._say("the fire crackles warmly \u{1F525} feelings recharged");
+        } },
+      { x: cx - 1280, y: cy - 110, py: -100, r: 48, label: "press E to open the chest",
+        act: () => {
+          if (!this.chestOpened) {
+            this.chestOpened = true;
+            window.dispatchEvent(new CustomEvent("embers", { detail: { n: 5 } }));
+            this._sparkle(cx - 1280, cy - 150, 0xffd98a);
+            this._say("+5 embers! the old chest creaks open \u{1F4A0}");
+          } else this._say("the chest is empty... for now");
+        } },
+      { x: cx + 1080, y: cy + 840, py: -240, r: 52, label: "press E to rest in the gazebo",
+        act: () => this._say("you rest a while... ready to focus with fresh eyes \u{1F33F}") },
+      { x: cx - 1120, y: cy + 800, py: -240, r: 52, label: "press E to rest in the gazebo",
+        act: () => this._say("you rest a while... ready to focus with fresh eyes \u{1F33F}") },
+      { x: cx + 1240, y: cy + 190, py: -130, r: 44, label: "press E to read the sign",
+        act: () => this._say("\u2190 windmill tower   \u2191 ember caf\u00e9   \u2193 south meadow") },
+      { x: cx + 1220, y: cy + 390, py: -120, r: 44, label: "press E to touch the crystal",
+        act: () => { this._sparkle(cx + 1220, cy + 340, 0xb8a0e8); this._say("the crystal hums a soft lullaby \u{1F49C}"); } },
+      { x: cx - 1220, y: cy - 105, py: -120, r: 44, label: "press E to touch the crystal",
+        act: () => { this._sparkle(cx - 1220, cy - 155, 0xa9e8d8); this._say("the crystal hums a soft lullaby \u{1F49C}"); } },
+    ];
+  }
+
+  _say(msg) {
+    this.toast.setText(msg).setVisible(true).setAlpha(1);
+    this.toast.setPosition(this.cameras.main.width / 2, this.cameras.main.height - 64);
+    if (this.toastTween) this.toastTween.remove();
+    this.toastTween = this.tweens.add({
+      targets: this.toast, alpha: 0, delay: 2100, duration: 500,
+      onComplete: () => this.toast.setVisible(false),
+    });
+  }
+
+  _sparkle(x, y, color = 0xa9e8d8) {
+    for (let i = 0; i < 8; i++) {
+      const s = this.add.circle(x + Phaser.Math.Between(-14, 14), y, 2, color, 0.9)
+        .setDepth(y + 50).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({
+        targets: s, y: y - Phaser.Math.Between(18, 40), alpha: 0,
+        duration: 700 + i * 60, ease: "Cubic.easeOut",
+        onComplete: () => s.destroy(),
+      });
+    }
   }
 
   _wireFocus() {
@@ -758,6 +826,19 @@ export class TownScene extends Phaser.Scene {
     }
     if (this.nearbyVillager && Phaser.Input.Keyboard.JustDown(this.keyE)) {
       this._talkToVillager(time);
+    } else {
+      // nearest interactive spot wins the E key
+      if (this.hotspots) {
+        let near = null;
+        for (const h of this.hotspots) {
+          if (Phaser.Math.Distance.Between(p.x, p.y, h.x, h.y) < h.r) { near = h; break; }
+        }
+        this.spotPrompt.setVisible(!!near);
+        if (near) {
+          this.spotPrompt.setText(near.label).setPosition(near.x, near.y + near.py);
+          if (Phaser.Input.Keyboard.JustDown(this.keyE)) near.act();
+        }
+      }
     }
     for (const f of this.flies) {
       f.x = f.baseX + Math.sin(time / 1400 + f.seed) * 26;

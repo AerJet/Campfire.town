@@ -23,6 +23,9 @@ const pomodoro = new Pomodoro({
     document.getElementById("timerSub").textContent =
       `${t.running ? (t.mode === "focus" ? "FOCUS" : "BREAK") : "READY"} · ${t.minutes}m · 🔥 ${t.cycles}`;
     document.getElementById("startBtn").textContent = t.running ? "Pause" : "Start";
+    for (const m of [15, 25, 50]) {
+      document.getElementById(`p${m}`).classList.toggle("on", t.minutes === m);
+    }
   },
   onComplete: () => {
     const coins = document.getElementById("coins");
@@ -73,6 +76,10 @@ document.getElementById("taskPanelBtn").onclick = () => {
 window.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT") return;
   if (e.key.toLowerCase() === "t") document.getElementById("taskPanel").classList.toggle("open");
+});
+window.addEventListener("embers", (e) => {
+  const coins = document.getElementById("coins");
+  coins.textContent = String(Number(coins.textContent) + (e.detail?.n ?? 1));
 });
 for (const [id, name, file] of [["volRain", "rain", "rain.mp3"], ["volFire", "fire", "fire.mp3"]]) {
   const el = document.getElementById(id);
